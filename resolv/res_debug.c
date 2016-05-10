@@ -1040,13 +1040,8 @@ p_secstodate (u_long secs) {
 	time_t clock = secs;
 	struct tm *time;
 
-#ifdef HAVE_TIME_R
 	struct tm timebuf;
-
-	time = gmtime_r(&clock, &timebuf);
-#else
-	time = gmtime(&clock);
-#endif
+	time = __gmtime_r(&clock, &timebuf);
 	if (time == NULL
 	    || strftime (output, sizeof (output), "%Y%m%d%H%M%S", time) == 0) {
 		strcpy (output, "<overflow>");
