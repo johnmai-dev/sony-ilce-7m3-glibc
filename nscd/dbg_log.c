@@ -67,11 +67,17 @@ dbg_log (const char *fmt,...)
       char buf[256];
       strftime (buf, sizeof (buf), "%c", &now);
 
+      char msg[1024];
       size_t len = strlen (msg2);
-      fprintf (dbgout ? dbgout : stderr, "%s - %d: %s%s", buf, getpid (), msg2,
-	       len > 0 && msg2[len - 1] == '\n' ? "" : "\n");
+      snprintf (msg, sizeof (msg), "%s - %d: %s%s", buf, getpid (), msg2,
+		len > 0 && msg2[len - 1] == '\n' ? "" : "\n");
       if (dbgout)
-	fflush (dbgout);
+	{
+	  fputs (msg, dbgout);
+	  fflush (dbgout);
+	}
+      else
+	fputs (msg, stderr);
     }
   else
     syslog (LOG_NOTICE, "%d %s", getpid (), msg2);
