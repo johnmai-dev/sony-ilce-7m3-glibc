@@ -451,7 +451,8 @@ checkint (double x)
     int4 i[2];
     double x;
   } u;
-  int k, m, n;
+  int k;
+  unsigned int m, n;
   u.x = x;
   m = u.i[HIGH_HALF] & 0x7fffffff;	/* no sign */
   if (m >= 0x7ff00000)
@@ -466,15 +467,15 @@ checkint (double x)
     return (n & 1) ? -1 : 1;	/* odd or even */
   if (k > 20)
     {
-      if (((uint32_t) n << (k - 20)) != 0)
+      if (n << (k - 20))
 	return 0;		/* if not integer */
-      return (((uint32_t) n << (k - 21)) != 0) ? -1 : 1;
+      return (n << (k - 21)) ? -1 : 1;
     }
   if (n)
     return 0;			/*if  not integer */
   if (k == 20)
     return (m & 1) ? -1 : 1;
-  if (((uint32_t) m << (k + 12)) != 0)
+  if (m << (k + 12))
     return 0;
-  return (((uint32_t) m << (k + 11)) != 0) ? -1 : 1;
+  return (m << (k + 11)) ? -1 : 1;
 }
