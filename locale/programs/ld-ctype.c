@@ -860,8 +860,12 @@ not all characters used in `outdigit' are available in the charmap")));
 	    warned = 1;
 	  }
 
-	static struct charseq replace = { .nbytes = 1, .bytes = "?" };
-	ctype->mboutdigits[cnt] = &replace;
+	static const struct charseq replace =
+	  {
+	     .nbytes = 1,
+	     .bytes = "?",
+	  };
+	ctype->mboutdigits[cnt] = (struct charseq *) &replace;
       }
 
   warned = 0;
