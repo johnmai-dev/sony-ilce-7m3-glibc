@@ -26,7 +26,6 @@
 #include <sys/mman.h>
 #include <sys/param.h>
 #include <sys/stat.h>
-#include <stddef.h>
 #include <ldsodefs.h>
 #include <_itoa.h>
 #include <entry.h>
@@ -254,13 +253,6 @@ struct rtld_global _rtld_global =
 extern struct rtld_global _rtld_local
     __attribute__ ((alias ("_rtld_global"), visibility ("hidden")));
 
-
-/* The audit callbacks access the same slots through the trailing array
-   in the dynamic linker's link map.  */
-_Static_assert (offsetof (struct rtld_global, audit_data)
-		== offsetof (struct rtld_global, _dl_rtld_map)
-		   + offsetof (struct link_map, l_audit),
-		"loader audit slots must follow the link map");
 
 /* This variable is similar to _rtld_local, but all values are
    read-only after relocation.  */
@@ -1530,7 +1522,8 @@ ERROR: ld.so: object '%s' cannot be loaded as audit interface: %s; ignored.\n",
 		    last_audit = last_audit->next = &newp->ifaces;
 		  /* The static loader map has one audit slot per module,
 		     independent of how many callbacks it implements.  */
-		  _rtld_local.audit_data[GLRO(dl_naudit)].cookie
+		  link_map_audit_state (&GL (dl_rtld_map),
+					GLRO (dl_naudit))->cookie
 		    = (uintptr_t) &GL(dl_rtld_map);
 		  ++GLRO(dl_naudit);
 
@@ -1570,12 +1563,11 @@ ERROR: ld.so: object '%s' cannot be loaded as audit interface: %s; ignored.\n",
 		{
 		  if (afct->objopen != NULL)
 		    {
-		      ls[outer]->l_audit[cnt].bindflags
-			= afct->objopen (ls[outer], LM_ID_BASE,
-					 &ls[outer]->l_audit[cnt].cookie);
-
-		      ls[outer]->l_audit_any_plt
-			|= ls[outer]->l_audit[cnt].bindflags != 0;
+		      struct auditstate *state
+			= link_map_audit_state (ls[outer], cnt);
+		      state->bindflags = afct->objopen (ls[outer], LM_ID_BASE,
+						       &state->cookie);
+		      ls[outer]->l_audit_any_plt |= state->bindflags != 0;
 		    }
 
 		  afct = afct->next;
@@ -1618,7 +1610,8 @@ ERROR: ld.so: object '%s' cannot be loaded as audit interface: %s; ignored.\n",
       for (unsigned int cnt = 0; cnt < GLRO(dl_naudit); ++cnt)
 	{
 	  if (afct->activity != NULL)
-	    afct->activity (&main_map->l_audit[cnt].cookie, LA_ACT_ADD);
+	    afct->activity (&link_map_audit_state (main_map, cnt)->cookie,
+			    LA_ACT_ADD);
 
 	  afct = afct->next;
 	}
@@ -2288,7 +2281,8 @@ ERROR: ld.so: object '%s' cannot be loaded as audit interface: %s; ignored.\n",
 	  for (unsigned int cnt = 0; cnt < GLRO(dl_naudit); ++cnt)
 	    {
 	      if (afct->activity != NULL)
-		afct->activity (&head->l_audit[cnt].cookie, LA_ACT_CONSISTENT);
+		afct->activity (&link_map_audit_state (head, cnt)->cookie,
+				LA_ACT_CONSISTENT);
 
 	      afct = afct->next;
 	    }
