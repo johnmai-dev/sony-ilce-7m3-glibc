@@ -17,7 +17,6 @@
    <http://www.gnu.org/licenses/>.  */
 
 #include <errno.h>
-#include <stddef.h>
 #include <ldsodefs.h>
 #include <tls.h>
 #include <unistd.h>
@@ -29,20 +28,13 @@
  #error makefile bug, this file is for static only
 #endif
 
-dtv_t _dl_static_dtv[2 + TLS_SLOTINFO_SURPLUS];
+enum { static_slotinfo_len = 2 + TLS_SLOTINFO_SURPLUS };
+dtv_t _dl_static_dtv[static_slotinfo_len];
 
-
-static struct
-{
-  struct dtv_slotinfo_list si;
-  /* Provide storage for the trailing slotinfo array that the dynamic
-     loader accesses through si.  */
-  struct dtv_slotinfo info[2 + TLS_SLOTINFO_SURPLUS];
-} static_slotinfo;
-_Static_assert (offsetof (__typeof__ (static_slotinfo), info)
-		== offsetof (struct dtv_slotinfo_list, slotinfo),
-		"static TLS slots must follow the slotinfo header");
-
+static struct dtv_slotinfo_list static_slotinfo =
+  {
+    .slotinfo = { [static_slotinfo_len - 1] = { 0 } },
+  };
 
 /* Highest dtv index currently needed.  */
 size_t _dl_tls_max_dtv_idx;
@@ -72,15 +64,16 @@ TLS_INIT_HELPER
 static void
 init_slotinfo (void)
 {
-  /* Create the slotinfo list.  */
-  static_slotinfo.si.len = (sizeof static_slotinfo.info
-			    / sizeof static_slotinfo.info[0]);
-  // static_slotinfo.si.next = NULL;	already zero
+  /* Create the slotinfo list.  Note that the type of static_slotinfo
+     has effectively a zero-length array, so we cannot use the size of
+     static_slotinfo to determine the array length.  */
+  static_slotinfo.len = static_slotinfo_len;
+  /* static_slotinfo.next = NULL; -- Already zero.  */
 
   /* The slotinfo list.  Will be extended by the code doing dynamic
      linking.  */
   GL(dl_tls_max_dtv_idx) = 1;
-  GL(dl_tls_dtv_slotinfo_list) = &static_slotinfo.si;
+  GL(dl_tls_dtv_slotinfo_list) = &static_slotinfo;
 }
 
 static void
@@ -204,8 +197,8 @@ __libc_setup_tls (size_t tcbsize, size_t tcbalign)
   main_map->l_tls_modid = 1;
 
   init_slotinfo ();
-  // static_slotinfo.info[1].gen = 0; already zero
-  static_slotinfo.info[1].map = main_map;
+  /* static_slotinfo.slotinfo[1].gen = 0; -- Already zero.  */
+  static_slotinfo.slotinfo[1].map = main_map;
 
   memsz = roundup (memsz, align ?: 1);
 
