@@ -312,7 +312,8 @@ open_dir_stream (int *dfdp, struct ftw_data *data, struct dir_data *dirp)
 	  buf[actsize++] = '\0';
 
 	  /* Shrink the buffer to what we actually need.  */
-	  char *content = realloc (buf, actsize);
+	  void *content = realloc (buf, actsize);
+	  data->dirstreams[data->actdir]->content = content;
 	  if (content == NULL)
 	    {
 	      int save_err = errno;
@@ -322,7 +323,6 @@ open_dir_stream (int *dfdp, struct ftw_data *data, struct dir_data *dirp)
 	    }
 	  else
 	    {
-	      data->dirstreams[data->actdir]->content = content;
 	      __closedir (st);
 	      data->dirstreams[data->actdir]->stream = NULL;
 	      data->dirstreams[data->actdir]->streamfd = -1;
