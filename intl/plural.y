@@ -151,7 +151,7 @@ new_exp_3 (enum expression_operator op, struct expression *bexp,
 
 start:	  exp
 	  {
-	    if ($1 == NULL || yynerrs != 0)
+	    if ($1 == NULL)
 	      YYABORT;
 	    arg->res = $1;
 	  }
