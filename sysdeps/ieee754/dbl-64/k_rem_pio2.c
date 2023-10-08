@@ -289,6 +289,11 @@ recompute:
 	iq[jz] = (int32_t) z;
     }
 
+  /* jz is always nonnegative here, because the result is never zero to
+     full precision (this function is not called for zero arguments).
+     Help the compiler to know it.  */
+  if (jz < 0) __builtin_unreachable ();
+
   /* convert integer "bit" chunk to floating-point value */
   fw = __scalbn (one, q0);
   for (i = jz; i >= 0; i--)
@@ -296,8 +301,6 @@ recompute:
       q[i] = fw * (double) iq[i]; fw *= twon24;
     }
 
-  /* Compute the leading term even when the trailing terms vanish.  */
-  fq[0] = 0.0;
   /* compute PIo2[0,...,jp]*q[jz,...,0] */
   for (i = jz; i >= 0; i--)
     {
