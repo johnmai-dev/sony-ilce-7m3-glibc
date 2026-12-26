@@ -32,6 +32,10 @@
 # define SONY_KERNEL_TOO_OLD(fatal) \
   _dl_dprintf (2, "WARN: kernel too old (%x < %x)\n", version, \
                __LINUX_KERNEL_VERSION)
+#elif defined __arm__ && !defined SHARED
+/* The static startup check runs before TLS initialization.  Use the
+   loader's diagnostic path, which does not require a working errno.  */
+# define SONY_KERNEL_TOO_OLD(fatal) _dl_fatal_printf ("FATAL: kernel too old\n")
 #else
 # define SONY_KERNEL_TOO_OLD(fatal) fatal ("FATAL: kernel too old\n")
 #endif

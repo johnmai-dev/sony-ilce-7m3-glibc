@@ -133,104 +133,30 @@ is_trusted_path (const char *path, size_t len)
 }
 
 
-static bool
-is_trusted_path_normalize (const char *path, size_t len)
-{
-  if (len == 0)
-    return false;
-
-  if (*path == ':')
-    {
-      ++path;
-      --len;
-    }
-
-  char *npath = (char *) alloca (len + 2);
-  char *wnp = npath;
-  while (*path != '\0')
-    {
-      if (path[0] == '/')
-	{
-	  if (path[1] == '.')
-	    {
-	      if (path[2] == '.' && (path[3] == '/' || path[3] == '\0'))
-		{
-		  while (wnp > npath && *--wnp != '/')
-		    ;
-		  path += 3;
-		  continue;
-		}
-	      else if (path[2] == '/' || path[2] == '\0')
-		{
-		  path += 2;
-		  continue;
-		}
-	    }
-
-	  if (wnp > npath && wnp[-1] == '/')
-	    {
-	      ++path;
-	      continue;
-	    }
-	}
-
-      *wnp++ = *path++;
-    }
-
-  if (wnp == npath || wnp[-1] != '/')
-    *wnp++ = '/';
-
-  const char *trun = system_dirs;
-
-  for (size_t idx = 0; idx < nsystem_dirs_len; ++idx)
-    {
-      if (wnp - npath >= system_dirs_len[idx]
-	  && memcmp (trun, npath, system_dirs_len[idx]) == 0)
-	/* Found it.  */
-	return true;
-
-      trun += system_dirs_len[idx] + 1;
-    }
-
-  return false;
-}
-
-
+/* Recognize the same complete tokens during sizing and substitution.
+   Count ORIGIN even in secure mode so that its entire path element
+   will be discarded instead of returning the literal unexpanded path.  */
 static size_t
-is_dst (const char *start, const char *name, const char *str,
-	int is_path, int secure)
+is_dst (const char *name, const char *str, int is_path)
 {
-  size_t len;
-  bool is_curly = false;
+  bool is_curly = name[0] == '{';
+  if (is_curly)
+    ++name;
 
-  if (name[0] == '{')
-    {
-      is_curly = true;
-      ++name;
-    }
-
-  len = 0;
-  while (name[len] == str[len] && name[len] != '\0')
-    ++len;
+  size_t len = strlen (str);
+  if (strncmp (name, str, len) != 0)
+    return 0;
 
   if (is_curly)
     {
       if (name[len] != '}')
 	return 0;
 
-      /* Point again at the beginning of the name.  */
-      --name;
-      /* Skip over closing curly brace and adjust for the --name.  */
+      /* Include the braces in the length.  */
       len += 2;
     }
   else if (name[len] != '\0' && name[len] != '/'
 	   && (!is_path || name[len] != ':'))
-    return 0;
-
-  if (__glibc_unlikely (secure)
-      && ((name[len] != '\0' && name[len] != '/'
-	   && (!is_path || name[len] != ':'))
-	  || (name != start + 1 && (!is_path || name[-2] != ':'))))
     return 0;
 
   return len;
@@ -240,20 +166,16 @@ is_dst (const char *start, const char *name, const char *str,
 size_t
 _dl_dst_count (const char *name, int is_path)
 {
-  const char *const start = name;
   size_t cnt = 0;
 
   do
     {
       size_t len;
 
-      /* $ORIGIN is not expanded for SUID/GUID programs (except if it
-	 is $ORIGIN alone) and it must always appear first in path.  */
       ++name;
-      if ((len = is_dst (start, name, "ORIGIN", is_path,
-			 __libc_enable_secure)) != 0
-	  || (len = is_dst (start, name, "PLATFORM", is_path, 0)) != 0
-	  || (len = is_dst (start, name, "LIB", is_path, 0)) != 0)
+      if ((len = is_dst (name, "ORIGIN", is_path)) != 0
+	  || (len = is_dst (name, "PLATFORM", is_path)) != 0
+	  || (len = is_dst (name, "LIB", is_path)) != 0)
 	++cnt;
 
       name = strchr (name + len, '$');
@@ -268,15 +190,12 @@ char *
 _dl_dst_substitute (struct link_map *l, const char *name, char *result,
 		    int is_path)
 {
-  const char *const start = name;
-
   /* Now fill the result path.  While copying over the string we keep
      track of the start of the last path element.  When we come across
      a DST we copy over the value or (if the value is not available)
      leave the entire path element out.  */
   char *wp = result;
   char *last_elem = result;
-  bool check_for_trusted = false;
 
   do
     {
@@ -286,16 +205,12 @@ _dl_dst_substitute (struct link_map *l, const char *name, char *result,
 	  size_t len;
 
 	  ++name;
-	  if ((len = is_dst (start, name, "ORIGIN", is_path,
-			     __libc_enable_secure)) != 0)
-	    {
-	      repl = l->l_origin;
-	      check_for_trusted = (__libc_enable_secure
-				   && l->l_type == lt_executable);
-	    }
-	  else if ((len = is_dst (start, name, "PLATFORM", is_path, 0)) != 0)
+	  if ((len = is_dst (name, "ORIGIN", is_path)) != 0)
+	    /* Sony policy applies to every object, including DSOs.  */
+	    repl = __libc_enable_secure ? (const char *) -1 : l->l_origin;
+	  else if ((len = is_dst (name, "PLATFORM", is_path)) != 0)
 	    repl = GLRO(dl_platform);
-	  else if ((len = is_dst (start, name, "LIB", is_path, 0)) != 0)
+	  else if ((len = is_dst (name, "LIB", is_path)) != 0)
 	    repl = DL_DST_LIB;
 
 	  if (repl != NULL && repl != (const char *) -1)
@@ -324,27 +239,10 @@ _dl_dst_substitute (struct link_map *l, const char *name, char *result,
 	{
 	  *wp++ = *name++;
 	  if (is_path && *name == ':')
-	    {
-	      /* In SUID/SGID programs, after $ORIGIN expansion the
-		 normalized path must be rooted in one of the trusted
-		 directories.  */
-	      if (__glibc_unlikely (check_for_trusted)
-		  && !is_trusted_path_normalize (last_elem, wp - last_elem))
-		wp = last_elem;
-	      else
-		last_elem = wp;
-
-	      check_for_trusted = false;
-	    }
+	    last_elem = wp;
 	}
     }
   while (*name != '\0');
-
-  /* In SUID/SGID programs, after $ORIGIN expansion the normalized
-     path must be rooted in one of the trusted directories.  */
-  if (__glibc_unlikely (check_for_trusted)
-      && !is_trusted_path_normalize (last_elem, wp - last_elem))
-    wp = last_elem;
 
   *wp = '\0';
 
@@ -439,7 +337,15 @@ fillin_rpath (char *rpath, struct r_search_path_elem **result, const char *sep,
     {
       struct r_search_path_elem *dirp;
 
+      bool empty = *cp == '\0';
       to_free = cp = expand_dynamic_string_token (l, cp, 1);
+      /* A rejected token removes this element.  Only an originally
+	 empty entry can mean the current working directory.  */
+      if (cp == NULL || (!empty && *cp == '\0'))
+	{
+	  free (to_free);
+	  continue;
+	}
 
       size_t len = strlen (cp);
 
@@ -779,8 +685,9 @@ _dl_init_paths (const char *llp)
       char *llp_tmp;
 
 #ifdef SHARED
-      /* Expand DSTs.  */
-      size_t cnt = DL_DST_COUNT (llp, 1);
+      /* In secure mode let fillin_rpath split the list first so an
+	 ignored ORIGIN element cannot introduce an empty path.  */
+      size_t cnt = __libc_enable_secure ? 0 : DL_DST_COUNT (llp, 1);
       if (__glibc_likely (cnt == 0))
 	llp_tmp = strdupa (llp);
       else
@@ -962,10 +869,9 @@ _dl_map_object_from_fd (const char *name, const char *origname, int fd,
     }
 #endif
 
-  /* Signal that we are going to add new objects.  */
-  if (mode & __RTLD_SPROF)
-    ;
-  else if (r->r_state == RT_CONSISTENT)
+  /* sprof maps the DSO for inspection only.  dl_open_worker returns
+     before completing a normal debugger or audit transaction.  */
+  if ((mode & __RTLD_SPROF) == 0 && r->r_state == RT_CONSISTENT)
     {
 #ifdef SHARED
       /* Auditing checkpoint: we are going to add new objects.  */
@@ -996,7 +902,7 @@ _dl_map_object_from_fd (const char *name, const char *origname, int fd,
       LIBC_PROBE (map_start, 2, nsid, r);
       make_consistent = true;
     }
-  else
+  else if ((mode & __RTLD_SPROF) == 0)
     assert (r->r_state == RT_ADD);
 
   /* Enter the new object in the list of loaded objects.  */
@@ -1415,6 +1321,11 @@ cannot enable executable stack as shared object requires");
   /* Now that the object is fully initialized add it to the object list.  */
   _dl_add_to_namespace_list (l, nsid);
 
+  /* Match the suppressed LA_ACT_ADD above.  Do not report this
+     inspection-only mapping through la_objopen either.  */
+  if (__glibc_unlikely (mode & __RTLD_SPROF))
+    return l;
+
 #ifdef SHARED
   /* Auditing checkpoint: we have a new object.  */
   if (__glibc_unlikely (GLRO(dl_naudit) > 0)
@@ -1563,7 +1474,6 @@ open_verify (const char *name, int fd,
       ElfW(Ehdr) *ehdr;
       ElfW(Phdr) *phdr, *ph;
       ElfW(Word) *abi_note;
-      unsigned int osversion;
       size_t maplength;
 
       /* We successfully opened the file.  Now verify it is a file
@@ -1747,14 +1657,15 @@ open_verify (const char *name, int fd,
 	    if (size == 0)
 	      continue;
 
-	    osversion = (abi_note[5] & 0xff) * 65536
-			+ (abi_note[6] & 0xff) * 256
-			+ (abi_note[7] & 0xff);
-	    if (abi_note[4] != __ABI_TAG_OS
+	    bool incompatible = abi_note[4] != __ABI_TAG_OS;
 #ifndef SONY_OSCHECK_NONFATAL
-                || (GLRO(dl_osversion) && GLRO(dl_osversion) < osversion)
+	    unsigned int osversion = ((abi_note[5] & 0xff) * 65536
+				      + (abi_note[6] & 0xff) * 256
+				      + (abi_note[7] & 0xff));
+	    if (GLRO(dl_osversion) && GLRO(dl_osversion) < osversion)
+	      incompatible = true;
 #endif
-                )
+	    if (incompatible)
 	      {
 	      close_and_out:
 		__close (fd);

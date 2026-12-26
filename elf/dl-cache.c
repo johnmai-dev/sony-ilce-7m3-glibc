@@ -262,11 +262,19 @@ _dl_load_cache_lookup (const char *name)
       uint64_t hwcap_exclude = ~((GLRO(dl_hwcap) & GLRO(dl_hwcap_mask))
 				 | _DL_HWCAP_PLATFORM | _DL_HWCAP_TLS_MASK);
 
+      /* Apply the same kernel version policy as open_verify, without
+	 changing the platform and hardware capability checks.  */
+#ifdef SONY_OSCHECK_NONFATAL
+      const unsigned int osversion = 0;
+#else
+      const unsigned int osversion = GLRO(dl_osversion);
+#endif
+
       /* Only accept hwcap if it's for the right platform.  */
 #define HWCAP_CHECK \
       if (lib->hwcap & hwcap_exclude)					      \
 	continue;							      \
-      if (GLRO(dl_osversion) && lib->osversion > GLRO(dl_osversion))	      \
+      if (osversion && lib->osversion > osversion)			      \
 	continue;							      \
       if (_DL_PLATFORMS_COUNT						      \
 	  && (lib->hwcap & _DL_HWCAP_PLATFORM) != 0			      \
