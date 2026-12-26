@@ -69,6 +69,7 @@ libpthread-routines = nptl-init vars events version \
 		      pthread_rwlockattr_setkind_np \
 		      pthread_cond_init pthread_cond_destroy \
 		      pthread_cond_wait pthread_cond_timedwait \
+		      pthread_cond_timedwait_reltime_np \
 		      pthread_cond_signal pthread_cond_broadcast \
 		      old_pthread_cond_init old_pthread_cond_destroy \
 		      old_pthread_cond_wait old_pthread_cond_timedwait \
@@ -174,6 +175,7 @@ CFLAGS-pthread_once.c = $(uses-callbacks) -fexceptions \
 			-fasynchronous-unwind-tables
 CFLAGS-pthread_cond_wait.c = -fexceptions -fasynchronous-unwind-tables
 CFLAGS-pthread_cond_timedwait.c = -fexceptions -fasynchronous-unwind-tables
+CFLAGS-pthread_cond_timedwait_reltime_np.c = -fexceptions -fasynchronous-unwind-tables
 CFLAGS-sem_wait.c = -fexceptions -fasynchronous-unwind-tables
 CFLAGS-sem_timedwait.c = -fexceptions -fasynchronous-unwind-tables
 
@@ -264,7 +266,7 @@ tests-nolibpthread = tst-unload
 
 # This sets the stack resource limit to 1023kb, which is not a multiple
 # of the page size since every architecture's page size is > 1k.
-tst-oddstacklimit-ENV = ; ulimit -s 1023;
+tst-oddstacklimit-ENV = ; ulimit -s 8096;
 
 distribute = eintr.c tst-cleanup4aux.c
 

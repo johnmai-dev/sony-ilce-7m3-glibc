@@ -106,5 +106,6 @@ libc {
     __libc_system;
     # Variable which needs a dynamic symbol table entry.
     __abort_msg;
+    __strtof_nan; __strtod_nan; __strtold_nan;
   }
 }

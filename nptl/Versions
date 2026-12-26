@@ -27,6 +27,7 @@ libc {
     pthread_cond_broadcast; pthread_cond_timedwait;
   }
   GLIBC_PRIVATE {
+    __libc_alloca_cutoff;
     # Internal libc interface to libpthread
     __libc_dl_error_tsd;
   }
@@ -201,6 +202,7 @@ libpthread {
     pthread_cond_init; pthread_cond_destroy;
     pthread_cond_wait; pthread_cond_timedwait;
     pthread_cond_signal; pthread_cond_broadcast;
+    pthread_cond_timedwait_reltime_np;
   }
 
   GLIBC_2.3.3 {

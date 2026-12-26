@@ -38,6 +38,9 @@ dl_fatal (const char *str)
 }
 #endif
 
+/* Make the mismatch of the os version non-fatal ,just warining */
+#define DL_OSCHECK_NONFATAL (1)
+
 #define DL_SYSDEP_OSCHECK(FATAL)					      \
   do {									      \
     /* Test whether the kernel is new enough.  This test is only performed    \
@@ -53,6 +56,12 @@ dl_fatal (const char *str)
 	/* Now we can test with the required version.  */		      \
 	if (__LINUX_KERNEL_VERSION > 0 && version < __LINUX_KERNEL_VERSION)   \
 	  /* Not sufficent.  */						      \
+	  /* Change FATAL from WARN for the convenience for the kernel        \
+	     development the process will continue executing */               \
+	  if (DL_OSCHECK_NONFATAL)                                            \
+	    _dl_dprintf (2, "WARN: kernel too old(%x < %x)\n",                \
+			 version,__LINUX_KERNEL_VERSION) ;                    \
+	  else                                                                \
 	  FATAL ("FATAL: kernel too old\n");				      \
       }									      \
     else if (__LINUX_KERNEL_VERSION > 0)				      \
