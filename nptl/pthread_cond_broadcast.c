@@ -69,14 +69,17 @@ __pthread_cond_broadcast (pthread_cond_t *cond)
 					LLL_PRIVATE) == 0)
 	    return 0;
 	}
-      else
 #endif
-	/* lll_futex_requeue returns 0 for success and non-zero
-	   for errors.  */
-	if (!__builtin_expect (lll_futex_requeue (&cond->__data.__futex, 1,
-						  INT_MAX, &mut->__data.__lock,
-						  futex_val, LLL_PRIVATE), 0))
-	  return 0;
+      /* A PI mutex cannot be the target of ordinary FUTEX_CMP_REQUEUE.
+         If the PI operation failed or was unavailable, wake all waiters
+         and let them acquire the mutex themselves.  */
+      if (mut->__data.__kind & PTHREAD_MUTEX_PRIO_INHERIT_NP)
+        goto wake_all;
+
+      if (!__builtin_expect (lll_futex_requeue (&cond->__data.__futex, 1,
+                                                INT_MAX, &mut->__data.__lock,
+                                                futex_val, LLL_PRIVATE), 0))
+        return 0;
 
 wake_all:
       lll_futex_wake (&cond->__data.__futex, INT_MAX, pshared);
