@@ -29,8 +29,6 @@
 #define	NOID
 #include <timezone/tzfile.h>
 
-#include <stdint.h>
-
 int __use_tzfile;
 static dev_t tzfile_dev;
 static ino64_t tzfile_ino;

@@ -23,11 +23,11 @@
 #include <sys/wait.h>
 #include <stdlib.h>
 
-/* This sets the stack resource limit to 1023kb, which is not a multiple
-   of the page size since every architecture's page size is > 1k.  */
+/* Neither limit should be page-aligned.  Sony used 8096 KiB on slow
+   targets, but that is a multiple of the 4 KiB ARM page size.  */
 #ifndef ODD_STACK_LIMIT
 # ifdef SONY_TEST_DEFAULTS
-#  define ODD_STACK_LIMIT (8096 * 1024)
+#  define ODD_STACK_LIMIT (8095 * 1024)
 # else
 #  define ODD_STACK_LIMIT (1023 * 1024)
 # endif

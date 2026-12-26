@@ -353,11 +353,15 @@ re_search_2_stub (struct re_pattern_buffer *bufp, const char *string1,
 {
   const char *str;
   int rval;
-  int len = length1 + length2;
+  int len;
   char *s = NULL;
 
-  if (BE (length1 < 0 || length2 < 0 || stop < 0 || len < length1, 0))
+  /* Check before adding: signed overflow cannot be detected reliably
+     by comparing the sum with one of its operands.  */
+  if (BE (length1 < 0 || length2 < 0 || stop < 0
+          || length1 > INT_MAX - length2, 0))
     return -2;
+  len = length1 + length2;
 
   /* Concatenate the strings.  */
   if (length2 > 0)
