@@ -14,3 +14,8 @@ libc {
     __vdso_clock_gettime;
   }
 }
+libpthread {
+  GLIBC_2.4 {
+    pthread_cond_timedwait_reltime_np;
+  }
+}

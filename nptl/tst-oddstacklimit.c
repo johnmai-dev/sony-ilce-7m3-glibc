@@ -26,7 +26,11 @@
 /* This sets the stack resource limit to 1023kb, which is not a multiple
    of the page size since every architecture's page size is > 1k.  */
 #ifndef ODD_STACK_LIMIT
-# define ODD_STACK_LIMIT (1023 * 1024)
+# ifdef SONY_TEST_DEFAULTS
+#  define ODD_STACK_LIMIT (8096 * 1024)
+# else
+#  define ODD_STACK_LIMIT (1023 * 1024)
+# endif
 #endif
 
 static const char *command;

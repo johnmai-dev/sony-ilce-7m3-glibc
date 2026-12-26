@@ -26,6 +26,16 @@
 # define MIN(a,b) (((a)<(b))?(a):(b))
 #endif
 
+/* The Sony development SDK allowed booting older test kernels.
+   Keep strict version checks unless explicitly requested at build time.  */
+#ifdef SONY_OSCHECK_NONFATAL
+# define SONY_KERNEL_TOO_OLD(fatal) \
+  _dl_dprintf (2, "WARN: kernel too old (%x < %x)\n", version, \
+               __LINUX_KERNEL_VERSION)
+#else
+# define SONY_KERNEL_TOO_OLD(fatal) fatal ("FATAL: kernel too old\n")
+#endif
+
 #define DL_SYSDEP_OSCHECK(FATAL)					      \
   do {									      \
     /* Test whether the kernel is new enough.  This test is only performed    \
@@ -41,7 +51,7 @@
 	/* Now we can test with the required version.  */		      \
 	if (__LINUX_KERNEL_VERSION > 0 && version < __LINUX_KERNEL_VERSION)   \
 	  /* Not sufficent.  */						      \
-	  FATAL ("FATAL: kernel too old\n");				      \
+	  SONY_KERNEL_TOO_OLD (FATAL);				      \
       }									      \
     else if (__LINUX_KERNEL_VERSION > 0)				      \
       FATAL ("FATAL: cannot determine kernel version\n");		      \

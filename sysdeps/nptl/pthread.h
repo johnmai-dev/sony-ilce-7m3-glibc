@@ -1002,6 +1002,14 @@ extern int pthread_cond_timedwait (pthread_cond_t *__restrict __cond,
 				   const struct timespec *__restrict __abstime)
      __nonnull ((1, 2, 3));
 
+# if defined __arm__ && defined __linux__
+/* Sony ARM extension.  RELTIME is measured against CLOCK_MONOTONIC.  */
+extern int pthread_cond_timedwait_reltime_np (pthread_cond_t *__restrict __cond,
+                                             pthread_mutex_t *__restrict __mutex,
+                                             const struct timespec *__restrict __reltime)
+     __nonnull ((1, 2, 3));
+# endif
+
 /* Functions for handling condition variable attributes.  */
 
 /* Initialize condition variable attribute ATTR.  */

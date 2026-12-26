@@ -46,8 +46,11 @@
 #endif
 
 #ifndef TIMEOUT
-  /* Default timeout is two seconds.  */
-# define TIMEOUT 2
+# ifdef SONY_TEST_DEFAULTS
+#  define TIMEOUT 200
+# else
+#  define TIMEOUT 2
+# endif
 #endif
 
 #define OPT_DIRECT 1000

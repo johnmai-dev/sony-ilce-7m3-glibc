@@ -18,6 +18,7 @@
 
 #include <stddef.h>
 #include <ldsodefs.h>
+#include <hp-timing.h>
 
 
 /* Type of the initializer.  */
@@ -82,6 +83,12 @@ _dl_init (struct link_map *main_map, int argc, char **argv, char **env)
   ElfW(Dyn) *preinit_array_size = main_map->l_info[DT_PREINIT_ARRAYSZ];
   unsigned int i;
 
+#ifndef HP_TIMING_NONAVAIL
+  hp_timing_t start;
+  if (GLRO (dl_debug_mask) & DL_DEBUG_STATISTICS)
+    HP_TIMING_NOW (start);
+#endif
+
   if (__glibc_unlikely (GL(dl_initfirst) != NULL))
     {
       call_init (GL(dl_initfirst), argc, argv, env);
@@ -118,6 +125,18 @@ _dl_init (struct link_map *main_map, int argc, char **argv, char **env)
   i = main_map->l_searchlist.r_nlist;
   while (i-- > 0)
     call_init (main_map->l_initfini[i], argc, argv, env);
+
+#ifndef HP_TIMING_NONAVAIL
+  if (GLRO (dl_debug_mask) & DL_DEBUG_STATISTICS)
+    {
+      hp_timing_t stop, diff;
+      char buf[200];
+      HP_TIMING_NOW (stop);
+      HP_TIMING_DIFF (diff, start, stop);
+      HP_TIMING_PRINT (buf, sizeof (buf), diff);
+      _dl_debug_printf ("total time to run constructors: %s\n", buf);
+    }
+#endif
 
 #ifndef HAVE_INLINED_SYSCALLS
   /* Finished starting up.  */

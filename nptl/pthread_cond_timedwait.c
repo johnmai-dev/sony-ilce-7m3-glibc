@@ -18,6 +18,7 @@
 
 #include <endian.h>
 #include <errno.h>
+#include <limits.h>
 #include <sysdep.h>
 #include <lowlevellock.h>
 #include <pthread.h>
@@ -48,9 +49,9 @@ struct _condvar_cleanup_buffer
   unsigned int bc_seq;
 };
 
-int
-__pthread_cond_timedwait (pthread_cond_t *cond, pthread_mutex_t *mutex,
-			  const struct timespec *abstime)
+static int
+cond_timedwait (pthread_cond_t *cond, pthread_mutex_t *mutex,
+                const struct timespec *abstime, int monotonic)
 {
   struct _pthread_cleanup_buffer buffer;
   struct _condvar_cleanup_buffer cbuffer;
@@ -99,6 +100,11 @@ __pthread_cond_timedwait (pthread_cond_t *cond, pthread_mutex_t *mutex,
   cbuffer.cond = cond;
   cbuffer.mutex = mutex;
 
+  /* The Sony relative API uses elapsed time, independent of the
+     clock selected when the condition variable was initialized.  */
+  clockid_t wait_clock = monotonic ? CLOCK_MONOTONIC
+    : (cond->__data.__nwaiters & ((1 << COND_NWAITERS_SHIFT) - 1));
+
   /* Before we block we enable cancellation.  Therefore we have to
      install a cancellation handler.  */
   __pthread_cleanup_push (&buffer, __condvar_cleanup, &cbuffer);
@@ -120,8 +126,7 @@ __pthread_cond_timedwait (pthread_cond_t *cond, pthread_mutex_t *mutex,
 # ifdef __NR_clock_gettime
 	INTERNAL_SYSCALL_DECL (err);
 	(void) INTERNAL_VSYSCALL (clock_gettime, err, 2,
-				  (cond->__data.__nwaiters
-				   & ((1 << COND_NWAITERS_SHIFT) - 1)),
+				  wait_clock,
 				  &rt);
 	/* Convert the absolute timeout value to a relative timeout.  */
 	rt.tv_sec = abstime->tv_sec - rt.tv_sec;
@@ -175,7 +180,7 @@ __pthread_cond_timedwait (pthread_cond_t *cond, pthread_mutex_t *mutex,
 
       if (pi_flag)
 	{
-	  unsigned int clockbit = (cond->__data.__nwaiters & 1
+	  unsigned int clockbit = (wait_clock == CLOCK_MONOTONIC
 				   ? 0 : FUTEX_CLOCK_REALTIME);
 	  err = lll_futex_timed_wait_requeue_pi (&cond->__data.__futex,
 						 futex_val, abstime, clockbit,
@@ -193,7 +198,7 @@ __pthread_cond_timedwait (pthread_cond_t *cond, pthread_mutex_t *mutex,
 	  err = lll_futex_timed_wait (&cond->__data.__futex,
 				      futex_val, &rt, pshared);
 #else
-	  unsigned int clockbit = (cond->__data.__nwaiters & 1
+	  unsigned int clockbit = (wait_clock == CLOCK_MONOTONIC
 				   ? 0 : FUTEX_CLOCK_REALTIME);
 	  err = lll_futex_timed_wait_bitset (&cond->__data.__futex, futex_val,
 					     abstime, clockbit, pshared);
@@ -263,6 +268,40 @@ __pthread_cond_timedwait (pthread_cond_t *cond, pthread_mutex_t *mutex,
 
   return err ?: result;
 }
+
+int
+__pthread_cond_timedwait (pthread_cond_t *cond, pthread_mutex_t *mutex,
+			  const struct timespec *abstime)
+{
+  return cond_timedwait (cond, mutex, abstime, 0);
+}
+
+#if defined __arm__ && defined __linux__
+int
+pthread_cond_timedwait_reltime_np (pthread_cond_t *cond, pthread_mutex_t *mutex,
+                                   const struct timespec *interval)
+{
+  if (interval->tv_sec < 0 || interval->tv_nsec < 0
+      || interval->tv_nsec >= 1000000000)
+    return EINVAL;
+
+  /* Retain one deadline across retries.  Use the existing cancellation,
+     priority inheritance and mutex reacquisition paths.  */
+  struct timespec deadline;
+  if (INLINE_VSYSCALL (clock_gettime, 2, CLOCK_MONOTONIC, &deadline) < 0)
+    return errno;
+  deadline.tv_nsec += interval->tv_nsec;
+  int carry = deadline.tv_nsec >= 1000000000;
+  if (carry)
+    deadline.tv_nsec -= 1000000000;
+  /* ARM EABI time_t is a signed long.  */
+  if (deadline.tv_sec > LONG_MAX - interval->tv_sec - carry)
+    return EOVERFLOW;
+  deadline.tv_sec += interval->tv_sec;
+  deadline.tv_sec += carry;
+  return cond_timedwait (cond, mutex, &deadline, 1);
+}
+#endif
 
 versioned_symbol (libpthread, __pthread_cond_timedwait, pthread_cond_timedwait,
 		  GLIBC_2_3_2);

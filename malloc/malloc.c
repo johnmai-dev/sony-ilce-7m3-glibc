@@ -1249,14 +1249,16 @@ nextchunk-> +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
    MINSIZE :                                                      \
    ((req) + SIZE_SZ + MALLOC_ALIGN_MASK) & ~MALLOC_ALIGN_MASK)
 
-/*  Same, except also perform argument check */
-
-#define checked_request2size(req, sz)                             \
-  if (REQUEST_OUT_OF_RANGE (req)) {					      \
-      __set_errno (ENOMEM);						      \
-      return 0;								      \
-    }									      \
-  (sz) = request2size (req);
+/* Check for wrapping during rounding and leave room for alignment.  */
+#define checked_request2size(req, sz) \
+  do { \
+    (sz) = request2size (req); \
+    if ((sz) < (req) || REQUEST_OUT_OF_RANGE (sz)) \
+      { \
+        __set_errno (ENOMEM); \
+        return 0; \
+      } \
+  } while (0)
 
 /*
    --------------- Physical chunk operations ---------------
@@ -4414,6 +4416,11 @@ _int_memalign (mstate av, size_t alignment, size_t bytes)
    */
 
 
+  if (nb > SIZE_MAX - alignment - MINSIZE)
+    {
+      __set_errno (ENOMEM);
+      return 0;
+    }
   /* Call malloc with worst case padding to hit alignment. */
 
   m = (char *) (_int_malloc (av, nb + alignment + MINSIZE));

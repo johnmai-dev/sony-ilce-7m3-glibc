@@ -776,8 +776,6 @@ _dl_init_paths (const char *llp)
 
   if (llp != NULL && *llp != '\0')
     {
-      size_t nllp;
-      const char *cp = llp;
       char *llp_tmp;
 
 #ifdef SHARED
@@ -800,13 +798,10 @@ _dl_init_paths (const char *llp)
 
       /* Decompose the LD_LIBRARY_PATH contents.  First determine how many
 	 elements it has.  */
-      nllp = 1;
-      while (*cp)
-	{
-	  if (*cp == ':' || *cp == ';')
-	    ++nllp;
-	  ++cp;
-	}
+      size_t nllp = 1;
+      for (const char *cp = llp_tmp; *cp != '\0'; ++cp)
+	if (*cp == ':' || *cp == ';')
+	  ++nllp;
 
       env_path_list.dirs = (struct r_search_path_elem **)
 	malloc ((nllp + 1) * sizeof (struct r_search_path_elem *));
@@ -968,7 +963,9 @@ _dl_map_object_from_fd (const char *name, const char *origname, int fd,
 #endif
 
   /* Signal that we are going to add new objects.  */
-  if (r->r_state == RT_CONSISTENT)
+  if (mode & __RTLD_SPROF)
+    ;
+  else if (r->r_state == RT_CONSISTENT)
     {
 #ifdef SHARED
       /* Auditing checkpoint: we are going to add new objects.  */
@@ -1754,7 +1751,10 @@ open_verify (const char *name, int fd,
 			+ (abi_note[6] & 0xff) * 256
 			+ (abi_note[7] & 0xff);
 	    if (abi_note[4] != __ABI_TAG_OS
-		|| (GLRO(dl_osversion) && GLRO(dl_osversion) < osversion))
+#ifndef SONY_OSCHECK_NONFATAL
+                || (GLRO(dl_osversion) && GLRO(dl_osversion) < osversion)
+#endif
+                )
 	      {
 	      close_and_out:
 		__close (fd);
