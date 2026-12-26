@@ -1,5 +1,5 @@
 /* Dump registers.
-   Copyright (C) 2004 Free Software Foundation, Inc.
+   Copyright (C) 2004-2016 Free Software Foundation, Inc.
    This file is part of the GNU C Library.
    Contributed by Jakub Jelinek <jakub@redhat.com>, 2004.
 
@@ -14,13 +14,12 @@
    Lesser General Public License for more details.
 
    You should have received a copy of the GNU Lesser General Public
-   License along with the GNU C Library; if not, write to the Free
-   Software Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA
-   02111-1307 USA.  */
+   License along with the GNU C Library; if not, see
+   <http://www.gnu.org/licenses/>.  */
 
 #include <string.h>
 #include <sys/uio.h>
-#include <stdio-common/_itoa.h>
+#include <_itoa.h>
 
 /* We will print the register dump in this format:
 
@@ -147,7 +146,7 @@ register_dump (int fd, struct sigcontext *ctx)
 
   for (i = 0; i < 3; ++i)
     ADD_MEM (bpregs[i], sizeof (bpregs[0]) - 1);
-    
+
   ADD_STRING ("\n\n IP:   ");
   ADD_MEM (spregs[0], sizeof (spregs[0]));
   ADD_STRING (" RSC:  ");

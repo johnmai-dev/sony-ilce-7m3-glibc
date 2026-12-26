@@ -2,6 +2,8 @@ comment_char %
 escape_char  /
 %
 % Dutch Language Locale for the Netherlands
+% http://www.taaltelefoon.be/
+% http://taaladvies.net/
 % Source: RAP
 % Address: Sankt Jo//rgens Alle 8
 %    DK-1615 Ko//benhavn V, Danmark
@@ -42,7 +44,7 @@ category  "nl_NL:2000";LC_PAPER
 category  "nl_NL:2000";LC_NAME
 category  "nl_NL:2000";LC_ADDRESS
 category  "nl_NL:2000";LC_TELEPHONE
-
+category  "nl_NL:2000";LC_MEASUREMENT
 END LC_IDENTIFICATION
 
 LC_CTYPE
@@ -120,9 +122,9 @@ d_fmt   "<U0025><U0064><U002D><U0025><U006D><U002D><U0025><U0079>"
 t_fmt   "<U0025><U0054>"
 am_pm   "";""
 t_fmt_ampm ""
-date_fmt       "<U0025><U0061><U0020><U0025><U0062><U0020><U0025><U0065>/
-<U0020><U0025><U0048><U003A><U0025><U004D><U003A><U0025><U0053><U0020>/
-<U0025><U005A><U0020><U0025><U0059>"
+date_fmt       "<U0025><U0061><U0020><U0025><U0065><U0020><U0025><U0062>/
+<U0020><U0025><U0059><U0020><U0025><U006B><U003A><U0025><U004D><U003A>/
+<U0025><U0053><U0020><U0025><U005A>"
 
 week    7;19971130;4
 first_weekday 2
@@ -143,8 +145,8 @@ int_prefix     "<U0033><U0031>"
 END LC_TELEPHONE
 
 LC_MEASUREMENT
-% FIXME
-measurement    1
+% metric
+measurement 1
 END LC_MEASUREMENT
 
 LC_NAME
@@ -162,7 +164,8 @@ country_ab2 "<U004E><U004C>"
 country_ab3 "<U004E><U004C><U0044>"
 country_num 528
 country_car "<U004E><U004C>"
-lang_name "<U0064><U0075><U0074><U0063><U0068>"
+% Nederlands
+lang_name    "<U004E><U0065><U0064><U0065><U0072><U006C><U0061><U006E><U0064><U0073>"
 lang_ab "<U006E><U006C>"
 lang_term "<U006E><U006C><U0064>"
 lang_lib "<U0064><U0075><U0074>"

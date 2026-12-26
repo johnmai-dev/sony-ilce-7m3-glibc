@@ -44,8 +44,8 @@ do_bz17905 (void)
 
 #define ROUNDS 5
 
-int
-main (void)
+static int
+do_test (void)
 {
   int rnd;
   int result = 0;
@@ -95,3 +95,6 @@ main (void)
   result += do_bz17905 ();
   return result;
 }
+
+#define TEST_FUNCTION do_test ()
+#include "../test-skeleton.c"

@@ -134,7 +134,7 @@
 //   InvX = frcpa(x)
 //   r = InvX*x - 1
 //   P(r) = r*((r*A3 - A2) + r^4*((A4 + r*A5) + r^2*(A6 + r*A7)),
-//   all coefficients are calcutated in quad and rounded to double
+//   all coefficients are calculated in quad and rounded to double
 //   precision. A7,A6,A5,A4 are stored in memory whereas A3 and A2
 //   created with setf.
 //
@@ -1425,11 +1425,11 @@ log_log10_common:
       fnorm.s1      FR_NormX = f8
       mov           GR_bias = 0xffff
 };;
-  
+
 { .mfi
       setf.d        FR_A3 = GR_A3 // create A3
       fcmp.eq.s1    p12,p0 = f1,f8 // is x equal to 1.0?
-      dep.z         GR_xorg = GR_xorg, 44, 19 // 0x3fefe00000000000 
+      dep.z         GR_xorg = GR_xorg, 44, 19 // 0x3fefe00000000000
                                               // double precision memory
                                               // representation of 255/256
 }
@@ -1519,7 +1519,7 @@ log_core:
 { .mfi
 (p6)  getf.exp      GR_rexp = FR_r  // Get signexp of x-1
 (p7)  fcvt.xf       FR_N = FR_N
-(p8)  cmp.eq        p9,p6 = r0,r0        // Also set p9 and clear p6 if log10 
+(p8)  cmp.eq        p9,p6 = r0,r0        // Also set p9 and clear p6 if log10
                                          // and arg near 1
 };;
 
@@ -1726,4 +1726,3 @@ LOCAL_LIBM_END(__libm_error_region)
 
 .type   __libm_error_support#,@function
 .global __libm_error_support#
-

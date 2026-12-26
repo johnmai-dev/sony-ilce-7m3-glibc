@@ -9,7 +9,7 @@ escape_char     /
 % Charset: ISO-8859-1
 %
 % Somali terms provided by Mohamed Diriye Abdullahi <diriyeam@magellan.umontreal.ca>
-% Department of Linguistics and Translation, Université de Montréal, Montreal.
+% Department of Linguistics and Translation, UniversitÃ© de MontrÃ©al, Montreal.
 % Prepared and contributed to glibc by Daniel Yacob <locales@geez.org>.
 %
 % This locale data has been developed under the Yeha Project:
@@ -67,12 +67,13 @@ END LC_CTYPE
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %
-%  Djibouti Specifc and Shared Data:
+%  Djibouti Specific and Shared Data:
 %
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
 LC_MEASUREMENT
-copy "aa_DJ"
+% metric
+measurement 1
 END LC_MEASUREMENT
 
 LC_MONETARY
