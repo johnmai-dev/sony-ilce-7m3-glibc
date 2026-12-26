@@ -109,7 +109,7 @@ __getcwd (char *buf, size_t size)
       int retval;
 
       retval = INLINE_SYSCALL (getcwd, 2, CHECK_STRING (path), alloc_size);
-      if (retval >= 0)
+      if (retval > 0 && path[0] == '/')	
 	{
 # ifndef NO_ALLOCATION
 	  if (buf == NULL && size == 0)
