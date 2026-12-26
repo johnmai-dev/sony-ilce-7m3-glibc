@@ -1,11 +1,15 @@
 libc {
   GLIBC_2.4 {
+    pthread_cond_timedwait_reltime_np;
     ioperm; iopl;
     inb; inw; inl;
     outb; outw; outl;
   }
   GLIBC_2.24 {
     recvmsg; sendmsg;
+  }
+  GLIBC_2.34 {
+    __pthread_cond_timedwait_reltime_np64;
   }
   GLIBC_PRIVATE {
     # A copy of sigaction lives in libpthread, and needs these.

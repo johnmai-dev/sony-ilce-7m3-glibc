@@ -1159,6 +1159,17 @@ extern int __REDIRECT (pthread_cond_timedwait,
 #  endif
 # endif
 
+# if defined __arm__ && defined __linux__
+/* Sony ARM extension.  RELTIME is an interval, not an absolute time.  */
+#  ifdef __USE_TIME64_REDIRECTS
+#   define pthread_cond_timedwait_reltime_np __pthread_cond_timedwait_reltime_np64
+#  endif
+extern int pthread_cond_timedwait_reltime_np (pthread_cond_t *__restrict __cond,
+                                             pthread_mutex_t *__restrict __mutex,
+                                             const struct timespec *__restrict __reltime)
+     __nonnull ((1, 2, 3));
+# endif
+
 # ifdef __USE_GNU
 /* Wait for condition variable COND to be signaled or broadcast until
    ABSTIME measured by the specified clock. MUTEX is assumed to be

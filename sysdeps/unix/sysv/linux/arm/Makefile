@@ -1,3 +1,8 @@
+ifeq ($(subdir),nptl)
+sysdep_routines += pthread_cond_timedwait_reltime_np
+CFLAGS-pthread_cond_timedwait_reltime_np.c += -fexceptions -fasynchronous-unwind-tables
+endif
+
 ifeq ($(subdir),elf)
 sysdep-rtld-routines += aeabi_read_tp libc-do-syscall
 # The test uses INTERNAL_SYSCALL_CALL.  In thumb mode, this uses
