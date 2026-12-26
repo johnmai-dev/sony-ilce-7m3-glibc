@@ -1,5 +1,5 @@
 /* fstatfs -- Return information about the filesystem on which FD resides.
-   Copyright (C) 1996,97,2002 Free Software Foundation, Inc.
+   Copyright (C) 1996-2026 Free Software Foundation, Inc.
    This file is part of the GNU C Library.
 
    The GNU C Library is free software; you can redistribute it and/or
@@ -13,9 +13,8 @@
    Lesser General Public License for more details.
 
    You should have received a copy of the GNU Lesser General Public
-   License along with the GNU C Library; if not, write to the Free
-   Software Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA
-   02111-1307 USA.  */
+   License along with the GNU C Library; if not, see
+   <https://www.gnu.org/licenses/>.  */
 
 #include <sys/statfs.h>
 
@@ -28,5 +27,5 @@ __fstatfs (int fd, struct statfs *buf)
   struct statfs64 buf64;
   return __fstatfs64 (fd, &buf64) ?: statfs64_conv (buf, &buf64);
 }
-
+libc_hidden_def (__fstatfs)
 weak_alias (__fstatfs, fstatfs)

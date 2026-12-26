@@ -4,4 +4,4 @@ hesiod
 sunrpc
 nis
 nscd
-streams
+nss

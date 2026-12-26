@@ -1,4 +1,3 @@
-/* Test case by Yoshito Kawada <KAWADA@jp.ibm.com>.  */
 #include <errno.h>
 #include <error.h>
 #include <fcntl.h>
@@ -26,7 +25,7 @@ main (int argc, char *argv[])
 
   unlink (name);
 
-  setlocale (LC_ALL, "");
+  setlocale (LC_ALL, "en_US.UTF-8");
 
   fp = fdopen (dup (fd), "w");
   if (fp == NULL)

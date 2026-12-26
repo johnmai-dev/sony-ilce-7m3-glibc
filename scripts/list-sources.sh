@@ -9,26 +9,9 @@ case $# in
 *) echo >&2 "Usage: $0 [top_srcdir]"; exit 2 ;;
 esac
 
-if [ -r CVS/Entries ]; then
-
-  ${CVS:-cvs} status 2>&1 | ${AWK:-awk} '
-NF >= 2 && $(NF - 1) == "Examining" { dir = $NF }
-$1 == "File:" { print (dir == ".") ? $2 : (dir "/" $2) }'
-  exit $?
-
-elif [ -r .svn/entries ]; then
-
-  ${SVN:-svn} ls -R | sed '/\/$/d'
-  exit $?
-
-elif [ -r MT/options ]; then
-
-  exec ${MONOTONE:-monotone} list known
-
-elif [ -r .git/HEAD ]; then
-
-  exec ${GIT:-git} ls-files
-
+if [ -r .git/HEAD ]; then
+  ${GIT:-git} ls-files
+  exit 0
 fi
 
 echo >&2 'Cannot list sources without some version control system in use.'

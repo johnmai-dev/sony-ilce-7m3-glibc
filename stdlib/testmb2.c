@@ -1,4 +1,3 @@
-/* Test case by Miloslav Trmac <mitr@volny.cz>.  */
 #include <locale.h>
 #include <stdint.h>
 #include <stdlib.h>

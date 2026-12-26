@@ -1,6 +1,5 @@
-/* Copyright (C) 1996, 1997 Free Software Foundation, Inc.
+/* Copyright (C) 1996-2026 Free Software Foundation, Inc.
    This file is part of the GNU C Library.
-   Contributed by Ulrich Drepper <drepper@gnu.ai.mit.edu>, 1996.
 
    The GNU C Library is free software; you can redistribute it and/or
    modify it under the terms of the GNU Lesser General Public
@@ -13,9 +12,8 @@
    Lesser General Public License for more details.
 
    You should have received a copy of the GNU Lesser General Public
-   License along with the GNU C Library; if not, write to the Free
-   Software Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA
-   02111-1307 USA.  */
+   License along with the GNU C Library; if not, see
+   <https://www.gnu.org/licenses/>.  */
 
 #include <argz.h>
 #include <errno.h>
@@ -32,10 +30,12 @@ __argz_add_sep (char **argz, size_t *argz_len, const char *string, int delim)
     {
       const char *rp;
       char *wp;
+      char *tmp_argz;
 
-      *argz = (char *) realloc (*argz, *argz_len + nlen);
-      if (*argz == NULL)
+      tmp_argz = (char *) realloc (*argz, *argz_len + nlen);
+      if (tmp_argz == NULL)
 	return ENOMEM;
+      *argz = tmp_argz;
 
       wp = *argz + *argz_len;
       rp = string;

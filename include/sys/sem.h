@@ -1,1 +1,1 @@
-#include <sysvipc/sys/sem.h>
+#include_next <sys/sem.h>

@@ -1,5 +1,5 @@
 /* Resource limits.
-   Copyright (C) 1994,95,97,2000 Free Software Foundation, Inc.
+   Copyright (C) 1994-2026 Free Software Foundation, Inc.
    This file is part of the GNU C Library.
 
    The GNU C Library is free software; you can redistribute it and/or
@@ -13,13 +13,13 @@
    Lesser General Public License for more details.
 
    You should have received a copy of the GNU Lesser General Public
-   License along with the GNU C Library; if not, write to the Free
-   Software Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA
-   02111-1307 USA.  */
+   License along with the GNU C Library; if not, see
+   <https://www.gnu.org/licenses/>.  */
 
 #include <hurd.h>
-#include <cthreads.h>
+#include <lock-intern.h>
 #include <hurd/resource.h>
+#include "set-hooks.h"
 
 /* This must be given an initializer, or the a.out linking rules will
    not include the entire file when this symbol is referenced. */
@@ -30,12 +30,21 @@ struct rlimit _hurd_rlimits[RLIM_NLIMITS] = { { 0, }, };
    mutex_init is still required below just in case of unexec.  */
 struct mutex _hurd_rlimit_lock = { SPIN_LOCK_INITIALIZER, };
 
-static void
+static void attribute_used_retain
 init_rlimit (void)
 {
   int i;
 
   __mutex_init (&_hurd_rlimit_lock);
+
+#ifdef HAVE_MACH_VM_GET_SIZE_LIMIT
+  vm_size_t current, max;
+  if (__vm_get_size_limit (__mach_task_self (), &current, &max) == KERN_SUCCESS)
+    {
+      _hurd_rlimits[RLIMIT_AS].rlim_cur = current;
+      _hurd_rlimits[RLIMIT_AS].rlim_max = max;
+    }
+#endif
 
   for (i = 0; i < RLIM_NLIMITS; ++i)
     {
@@ -53,7 +62,5 @@ init_rlimit (void)
 	  }
 #undef	I
     }
-
-  (void) &init_rlimit;
 }
-text_set_element (_hurd_preinit_hook, init_rlimit);
+SET_RELHOOK (_hurd_preinit_hook, init_rlimit);

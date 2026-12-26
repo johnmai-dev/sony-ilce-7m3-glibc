@@ -1,4 +1,4 @@
-/* Copyright (C) 1995,1996,1997,1998,2002,2003 Free Software Foundation, Inc.
+/* Copyright (C) 1995-2026 Free Software Foundation, Inc.
    This file is part of the GNU C Library.
 
    The GNU C Library is free software; you can redistribute it and/or
@@ -12,17 +12,16 @@
    Lesser General Public License for more details.
 
    You should have received a copy of the GNU Lesser General Public
-   License along with the GNU C Library; if not, write to the Free
-   Software Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA
-   02111-1307 USA.  */
+   License along with the GNU C Library; if not, see
+   <https://www.gnu.org/licenses/>.  */
 
 #include "gmp.h"
 #include "gmp-impl.h"
-#include "longlong.h"
 #include <ieee754.h>
 #include <float.h>
 #include <math.h>
 #include <stdlib.h>
+#include <stdbit.h>
 
 /* Convert a `long double' in IEEE854 standard double-precision format to a
    multi-precision integer representing the significand scaled up by its
@@ -63,12 +62,12 @@ __mpn_extract_long_double (mp_ptr res_ptr, mp_size_t size,
       else
 	{
           /* It is a denormal number, meaning it has no implicit leading
-  	     one bit, and its exponent is in fact the format minimum.  */
+	     one bit, and its exponent is in fact the format minimum.  */
 	  int cnt;
 
 	  if (res_ptr[N - 1] != 0)
 	    {
-	      count_leading_zeros (cnt, res_ptr[N - 1]);
+	      cnt = stdc_leading_zeros (res_ptr[N - 1]);
 	      if (cnt != 0)
 		{
 #if N == 2
@@ -83,7 +82,7 @@ __mpn_extract_long_double (mp_ptr res_ptr, mp_size_t size,
 	    }
 	  else
 	    {
-	      count_leading_zeros (cnt, res_ptr[0]);
+	      cnt = stdc_leading_zeros (res_ptr[0]);
 	      res_ptr[N - 1] = res_ptr[0] << cnt;
 	      res_ptr[0] = 0;
 	      *expt = LDBL_MIN_EXP - 1 - BITS_PER_MP_LIMB - cnt;

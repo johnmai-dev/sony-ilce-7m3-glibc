@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 1988 by Sun Microsystems, Inc.
+ * Copyright (c) 2010, Oracle America, Inc.
  *
  * Redistribution and use in source and binary forms, with or without
  * modification, are permitted provided that the following conditions are
@@ -11,7 +11,7 @@
  *       copyright notice, this list of conditions and the following
  *       disclaimer in the documentation and/or other materials
  *       provided with the distribution.
- *     * Neither the name of Sun Microsystems, Inc. nor the names of its
+ *     * Neither the name of the "Oracle America, Inc." nor the names of its
  *       contributors may be used to endorse or promote products derived
  *       from this software without specific prior written permission.
  *
@@ -39,6 +39,7 @@
  */
 #include <stdio.h>
 #include <unistd.h>
+#include <stdint.h>
 #include <rpc/rpc.h>
 #include <rpc/clnt.h>
 #include <sys/types.h>
@@ -48,6 +49,7 @@
 #include <rpc/auth_des.h>
 #include <errno.h>
 #include <netinet/in.h>
+#include <shlib-compat.h>
 
 #define NYEARS	(u_long)(1970 - 1900)
 #define TOFFSET (u_long)(60*60*24*(365*NYEARS + (NYEARS/4)))
@@ -73,7 +75,7 @@ rtime (struct sockaddr_in *addrp, struct rpc_timeval *timep,
   int milliseconds;
   int res;
   /* RFC 868 says the time is transmitted as a 32-bit value.  */
-  uint32_t thetime;
+  uint32_t thetime = 0;
   struct sockaddr_in from;
   socklen_t fromlen;
   int type;
@@ -140,4 +142,4 @@ rtime (struct sockaddr_in *addrp, struct rpc_timeval *timep,
   timep->tv_usec = 0;
   return 0;
 }
-libc_hidden_def (rtime)
+libc_hidden_nolink_sunrpc (rtime, GLIBC_2_1)

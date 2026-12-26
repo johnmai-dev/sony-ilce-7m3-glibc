@@ -1,7 +1,6 @@
 /* Test of the gettext functions.
-   Copyright (C) 2000, 2002, 2004 Free Software Foundation, Inc.
+   Copyright (C) 2000-2026 Free Software Foundation, Inc.
    This file is part of the GNU C Library.
-   Contributed by Ulrich Drepper <drepper@cygnus.com>, 2000.
 
    The GNU C Library is free software; you can redistribute it and/or
    modify it under the terms of the GNU Lesser General Public
@@ -14,9 +13,8 @@
    Lesser General Public License for more details.
 
    You should have received a copy of the GNU Lesser General Public
-   License along with the GNU C Library; if not, write to the Free
-   Software Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA
-   02111-1307 USA.  */
+   License along with the GNU C Library; if not, see
+   <https://www.gnu.org/licenses/>.  */
 
 #include <libintl.h>
 #include <locale.h>
@@ -206,11 +204,22 @@ main (int argc, char *argv[])
       result = 1;
     }
 
-  /* Now the same tests with LANG deciding.  */
+  /* Now the same tests with LANG deciding.  Unset every LC_* category so that
+     values inherited from the invoking shell (e.g. LC_PAPER) cannot leak into
+     setlocale (LC_ALL, "") below and force it to look up a locale that is not
+     under the test's LOCPATH.  */
   unsetenv ("LC_MESSAGES");
   unsetenv ("LC_CTYPE");
   unsetenv ("LC_TIME");
   unsetenv ("LC_NUMERIC");
+  unsetenv ("LC_COLLATE");
+  unsetenv ("LC_MONETARY");
+  unsetenv ("LC_PAPER");
+  unsetenv ("LC_NAME");
+  unsetenv ("LC_ADDRESS");
+  unsetenv ("LC_TELEPHONE");
+  unsetenv ("LC_MEASUREMENT");
+  unsetenv ("LC_IDENTIFICATION");
   setenv ("LANG", "existing-locale", 1);
   check_setlocale (LC_ALL, "");
   /* This is the name of the existing domain with a catalog for the

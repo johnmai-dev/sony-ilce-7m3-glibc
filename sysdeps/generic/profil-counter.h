@@ -1,5 +1,5 @@
 /* Machine-dependent SIGPROF signal handler.  "Generic" version w/ sigcontext
-   Copyright (C) 1996, 1997 Free Software Foundation, Inc.
+   Copyright (C) 1996-2026 Free Software Foundation, Inc.
    This file is part of the GNU C Library.
 
    The GNU C Library is free software; you can redistribute it and/or
@@ -13,15 +13,24 @@
    Lesser General Public License for more details.
 
    You should have received a copy of the GNU Lesser General Public
-   License along with the GNU C Library; if not, write to the Free
-   Software Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA
-   02111-1307 USA.  */
+   License along with the GNU C Library; if not, see
+   <https://www.gnu.org/licenses/>.  */
 
 /* In many Unix systems signal handlers are called like this
    and the interrupted PC is easily findable in the `struct sigcontext'.  */
 
+#ifdef SA_SIGINFO
+#include <sigcontextinfo.h>
+
 static void
-profil_counter (int signr, int code, struct sigcontext *scp)
+__profil_counter (int signr, siginfo_t *info, void *ctx)
 {
-  profil_count ((void *) scp->sc_pc);
+  profil_count (sigcontext_get_pc (ctx));
 }
+#else
+static void
+__profil_counter (int signr, int code, struct sigcontext *scp)
+{
+  profil_count ((uintptr_t) scp->sc_pc);
+}
+#endif

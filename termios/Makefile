@@ -1,4 +1,4 @@
-# Copyright (C) 1991,1992,1993,1995,1997,2003 Free Software Foundation, Inc.
+# Copyright (C) 1991-2026 Free Software Foundation, Inc.
 # This file is part of the GNU C Library.
 
 # The GNU C Library is free software; you can redistribute it and/or
@@ -12,21 +12,44 @@
 # Lesser General Public License for more details.
 
 # You should have received a copy of the GNU Lesser General Public
-# License along with the GNU C Library; if not, write to the Free
-# Software Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA
-# 02111-1307 USA.
+# License along with the GNU C Library; if not, see
+# <https://www.gnu.org/licenses/>.
 
 #
 #	Makefile for the terminal I/O functions.
 #
 subdir	:= termios
 
-headers	:= termios.h bits/termios.h sys/ttydefaults.h sys/termios.h \
-	   sys/ttychars.h
+include ../Makeconfig
 
-routines	:= speed cfsetspeed tcsetattr tcgetattr tcgetpgrp tcsetpgrp \
-		   tcdrain tcflow tcflush tcsendbrk cfmakeraw tcgetsid
+headers	:= \
+  bits/termios-baud.h \
+  bits/termios.h \
+  sys/termios.h \
+  sys/ttychars.h \
+  sys/ttydefaults.h \
+  termios.h \
+  # headers
+
+routines := \
+  baud \
+  cfmakeraw \
+  cfsetbaud \
+  cfsetspeed \
+  isatty \
+  isatty_nostatus \
+  speed \
+  tcdrain \
+  tcflow \
+  tcflush \
+  tcgetattr \
+  tcgetpgrp \
+  tcgetsid \
+  tcsendbrk \
+  tcsetattr \
+  tcsetpgrp \
+  # routines
 
 include ../Rules
 
-CFLAGS-tcdrain.c = -fexceptions -fasynchronous-unwind-tables
+CFLAGS-tcdrain.c += -fexceptions -fasynchronous-unwind-tables

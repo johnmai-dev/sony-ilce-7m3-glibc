@@ -7,8 +7,8 @@ libc {
     __bzero; __strtok_r;
 
     # functions used in other libraries
-    __stpncpy; __stpcpy; __strdup; __mempcpy; __strcasecmp; __strerror_r;
-    __ffs;
+    __ffs; __mempcpy; __stpncpy; __stpcpy; __strcasecmp; __strdup;
+    __strerror_r;
 
     # a*
     argz_add; argz_add_sep; argz_append; argz_count; argz_create;
@@ -79,5 +79,24 @@ libc {
   }
   GLIBC_2.6 {
     strerror_l;
+  }
+  GLIBC_2.24 {
+  }
+  GLIBC_2.25 {
+    explicit_bzero;
+  }
+  GLIBC_2.32 {
+    sigdescr_np; sigabbrev_np;
+    strerrordesc_np; strerrorname_np;
+  }
+  GLIBC_2.35 {
+    __memcmpeq;
+  }
+  GLIBC_2.38 {
+    strlcat;
+    strlcpy;
+  }
+  GLIBC_2.43 {
+    memset_explicit;
   }
 }

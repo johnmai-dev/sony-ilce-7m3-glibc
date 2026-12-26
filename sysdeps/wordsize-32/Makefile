@@ -1,7 +1,4 @@
-ifeq ($(subdir),csu)
-ifeq (yes,$(build-shared))
-sysdep_routines += divdi3
-shared-only-routines += divdi3
-CPPFLAGS-divdi3.c = -Din_divdi3_c
-endif
+ifeq ($(subdir),stdio-common)
+fmt-xscanf-int-convs += int long
+fmt-xscanf-uint-convs += uint ulong
 endif

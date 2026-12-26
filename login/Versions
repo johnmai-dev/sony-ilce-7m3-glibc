@@ -11,10 +11,19 @@ libc {
     pututline;
 
     # s*
+    setlogin;
     setutent;
 
     # u*
     updwtmp; utmpname;
+
+    # Symbols formerly in libutil.
+    forkpty;
+    login;
+    login_tty;
+    logout;
+    logwtmp;
+    openpty;
   }
   GLIBC_2.1 {
     # e*
@@ -40,10 +49,23 @@ libc {
     # p*
     posix_openpt;
   }
+  GLIBC_2.4 {
+    __getlogin_r_chk;
+    __ptsname_r_chk;
+  }
+  GLIBC_2.34 {
+    # Symbols formerly in libutil.
+    forkpty;
+    login;
+    login_tty;
+    logout;
+    logwtmp;
+    openpty;
+  }
 }
 
 libutil {
   GLIBC_2.0 {
-    forkpty; login; login_tty; logout; logwtmp; openpty;
+    __libutil_version_placeholder;
   }
 }

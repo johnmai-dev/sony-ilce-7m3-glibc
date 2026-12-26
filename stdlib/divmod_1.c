@@ -6,7 +6,7 @@
 
    QUOT_PTR and DIVIDEND_PTR might point to the same limb.
 
-Copyright (C) 1991, 1993, 1994, 1996 Free Software Foundation, Inc.
+Copyright (C) 1991-2026 Free Software Foundation, Inc.
 
 This file is part of the GNU MP Library.
 
@@ -21,13 +21,12 @@ or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU Lesser General Public
 License for more details.
 
 You should have received a copy of the GNU Lesser General Public License
-along with the GNU MP Library; see the file COPYING.LIB.  If not, write to
-the Free Software Foundation, Inc., 59 Temple Place - Suite 330, Boston,
-MA 02111-1307, USA. */
+along with the GNU MP Library; see the file COPYING.LIB.  If not, see
+<https://www.gnu.org/licenses/>.  */
 
 #include <gmp.h>
+#include <stdbit.h>
 #include "gmp-impl.h"
-#include "longlong.h"
 
 #ifndef UMUL_TIME
 #define UMUL_TIME 1
@@ -41,21 +40,13 @@ MA 02111-1307, USA. */
    here (not udiv_qrnnd).  */
 
 mp_limb_t
-#if __STDC__
 mpn_divmod_1 (mp_ptr quot_ptr,
 	      mp_srcptr dividend_ptr, mp_size_t dividend_size,
 	      mp_limb_t divisor_limb)
-#else
-mpn_divmod_1 (quot_ptr, dividend_ptr, dividend_size, divisor_limb)
-     mp_ptr quot_ptr;
-     mp_srcptr dividend_ptr;
-     mp_size_t dividend_size;
-     mp_limb_t divisor_limb;
-#endif
 {
   mp_size_t i;
   mp_limb_t n1, n0, r;
-  mp_limb_t dummy;
+  mp_limb_t dummy __attribute__ ((unused));
 
   /* ??? Should this be handled at all?  Rely on callers?  */
   if (dividend_size == 0)
@@ -71,9 +62,7 @@ mpn_divmod_1 (quot_ptr, dividend_ptr, dividend_size, divisor_limb)
   if (UDIV_TIME > (2 * UMUL_TIME + 6)
       && (UDIV_TIME - (2 * UMUL_TIME + 6)) * dividend_size > UDIV_TIME)
     {
-      int normalization_steps;
-
-      count_leading_zeros (normalization_steps, divisor_limb);
+      int normalization_steps = stdc_leading_zeros (divisor_limb);
       if (normalization_steps != 0)
 	{
 	  mp_limb_t divisor_limb_inverted;
@@ -153,9 +142,7 @@ mpn_divmod_1 (quot_ptr, dividend_ptr, dividend_size, divisor_limb)
     {
       if (UDIV_NEEDS_NORMALIZATION)
 	{
-	  int normalization_steps;
-
-	  count_leading_zeros (normalization_steps, divisor_limb);
+	  int normalization_steps = stdc_leading_zeros (divisor_limb);
 	  if (normalization_steps != 0)
 	    {
 	      divisor_limb <<= normalization_steps;

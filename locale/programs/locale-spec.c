@@ -1,7 +1,6 @@
 /* Handle special requests.
-   Copyright (C) 1996, 1997, 1999, 2005, 2009 Free Software Foundation, Inc.
+   Copyright (C) 1996-2026 Free Software Foundation, Inc.
    This file is part of the GNU C Library.
-   Contributed by Ulrich Drepper <drepper@gnu.ai.mit.edu>, 1996.
 
    This program is free software; you can redistribute it and/or modify
    it under the terms of the GNU General Public License as published
@@ -14,8 +13,7 @@
    GNU General Public License for more details.
 
    You should have received a copy of the GNU General Public License
-   along with this program; if not, write to the Free Software Foundation,
-   Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.  */
+   along with this program; if not, see <https://www.gnu.org/licenses/>.  */
 
 #ifdef HAVE_CONFIG_H
 # include <config.h>
@@ -54,7 +52,7 @@ locale_special (const char *name, int show_category_name,
 	  size_t cnt;
 
 	  for (cnt = 0; cnt < nelem; ++cnt)
-	    if (__collate_element_hash[2 * cnt] != (~((u_int32_t) 0)))
+	    if (__collate_element_hash[2 * cnt] != (~((uint32_t) 0)))
 	      {
 		size_t idx = __collate_element_hash[2 * cnt];
 

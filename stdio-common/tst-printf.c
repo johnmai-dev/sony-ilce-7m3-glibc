@@ -1,5 +1,4 @@
-/* Copyright (C) 1991,92,93,95,96,97,98,99, 2000, 2002, 2006
-     Free Software Foundation, Inc.
+/* Copyright (C) 1991-2026 Free Software Foundation, Inc.
    This file is part of the GNU C Library.
 
    The GNU C Library is free software; you can redistribute it and/or
@@ -13,9 +12,8 @@
    Lesser General Public License for more details.
 
    You should have received a copy of the GNU Lesser General Public
-   License along with the GNU C Library; if not, write to the Free
-   Software Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA
-   02111-1307 USA.  */
+   License along with the GNU C Library; if not, see
+   <https://www.gnu.org/licenses/>.  */
 
 #ifdef	BSD
 #include </usr/include/stdio.h>
@@ -28,6 +26,17 @@
 #endif
 
 #include <float.h>
+#include <libc-diag.h>
+
+/* This whole file is picayune tests of corner cases of printf format strings.
+   The compiler warnings are not useful here.  */
+DIAG_IGNORE_NEEDS_COMMENT (4.9, "-Wformat");
+
+#if __GNUC_PREREQ (7, 0)
+/* Compiler warnings about snprintf output truncation should also be
+   ignored.  */
+DIAG_IGNORE_NEEDS_COMMENT (7.0, "-Wformat-truncation");
+#endif
 
 static void rfg1 (void);
 static void rfg2 (void);
@@ -60,77 +69,9 @@ fmtst2chk (const char *fmt)
   (void) printf(fmt, 4, 4, 0x12);
   (void) printf("'\n");
 }
-
-/* This page is covered by the following copyright: */
 
-/* (C) Copyright C E Chew
- *
- * Feel free to copy, use and distribute this software provided:
- *
- *	1. you do not pretend that you wrote it
- *	2. you leave this copyright notice intact.
- */
-
-/*
- * Extracted from exercise.c for glibc-1.05 bug report by Bruce Evans.
- */
-
-#define DEC -123
-#define INT 255
-#define UNS (~0)
-
-/* Formatted Output Test
- *
- * This exercises the output formatting code.
- */
-
-static void
-fp_test (void)
-{
-  int i, j, k, l;
-  char buf[7];
-  char *prefix = buf;
-  char tp[20];
-
-  puts("\nFormatted output test");
-  printf("prefix  6d      6o      6x      6X      6u\n");
-  strcpy(prefix, "%");
-  for (i = 0; i < 2; i++) {
-    for (j = 0; j < 2; j++) {
-      for (k = 0; k < 2; k++) {
-	for (l = 0; l < 2; l++) {
-	  strcpy(prefix, "%");
-	  if (i == 0) strcat(prefix, "-");
-	  if (j == 0) strcat(prefix, "+");
-	  if (k == 0) strcat(prefix, "#");
-	  if (l == 0) strcat(prefix, "0");
-	  printf("%5s |", prefix);
-	  strcpy(tp, prefix);
-	  strcat(tp, "6d |");
-	  printf(tp, DEC);
-	  strcpy(tp, prefix);
-	  strcat(tp, "6o |");
-	  printf(tp, INT);
-	  strcpy(tp, prefix);
-	  strcat(tp, "6x |");
-	  printf(tp, INT);
-	  strcpy(tp, prefix);
-	  strcat(tp, "6X |");
-	  printf(tp, INT);
-	  strcpy(tp, prefix);
-	  strcat(tp, "6u |");
-	  printf(tp, UNS);
-	  printf("\n");
-	}
-      }
-    }
-  }
-  printf("%10s\n", (char *) NULL);
-  printf("%-10s\n", (char *) NULL);
-}
-
-int
-main (int argc, char *argv[])
+static int
+do_test (void)
 {
   static char shortstr[] = "Hi, Z.";
   static char longstr[] = "Good morning, Doctor Chandra.  This is Hal.  \
@@ -150,7 +91,7 @@ I am ready for my first lesson today.";
   fmtst2chk("%0*.*x");
 
 #ifndef	BSD
-  printf("bad format:\t\"%b\"\n");
+  printf("bad format:\t\"%v\"\n");
   printf("nil pointer (padded):\t\"%10p\"\n", (void *) NULL);
 #endif
 
@@ -169,29 +110,56 @@ I am ready for my first lesson today.";
   printf("left-adjusted Z string:\t\"%-010s\"\n", shortstr);
   printf("space-padded string:\t\"%10s\"\n", shortstr);
   printf("left-adjusted S string:\t\"%-10s\"\n", shortstr);
+  /* GCC 9 warns about the NULL format argument; this is deliberately
+     tested here.  */
+  DIAG_PUSH_NEEDS_COMMENT;
+#if __GNUC_PREREQ (7, 0)
+  DIAG_IGNORE_NEEDS_COMMENT (9, "-Wformat-overflow=");
+#endif
   printf("null string:\t\"%s\"\n", (char *)NULL);
+  DIAG_POP_NEEDS_COMMENT;
   printf("limited string:\t\"%.22s\"\n", longstr);
 
+  printf("a-style max:\t\"%a\"\n", DBL_MAX);
+  printf("a-style -max:\t\"%a\"\n", -DBL_MAX);
   printf("e-style >= 1:\t\"%e\"\n", 12.34);
   printf("e-style >= .1:\t\"%e\"\n", 0.1234);
   printf("e-style < .1:\t\"%e\"\n", 0.001234);
   printf("e-style big:\t\"%.60e\"\n", 1e20);
   printf ("e-style == .1:\t\"%e\"\n", 0.1);
+  printf("f-style == 0:\t\"%f\"\n", 0.0);
   printf("f-style >= 1:\t\"%f\"\n", 12.34);
   printf("f-style >= .1:\t\"%f\"\n", 0.1234);
   printf("f-style < .1:\t\"%f\"\n", 0.001234);
+  printf("g-style == 0:\t\"%g\"\n", 0.0);
   printf("g-style >= 1:\t\"%g\"\n", 12.34);
   printf("g-style >= .1:\t\"%g\"\n", 0.1234);
   printf("g-style < .1:\t\"%g\"\n", 0.001234);
   printf("g-style big:\t\"%.60g\"\n", 1e20);
 
+  printf("Lf-style == 0:\t\"%Lf\"\n", (long double) 0.0);
+  printf("Lf-style >= 1:\t\"%Lf\"\n", (long double) 12.34);
+  printf("Lf-style >= .1:\t\"%Lf\"\n", (long double) 0.1234);
+  printf("Lf-style < .1:\t\"%Lf\"\n", (long double) 0.001234);
+  printf("Lg-style == 0:\t\"%Lg\"\n", (long double) 0.0);
+  printf("Lg-style >= 1:\t\"%Lg\"\n", (long double) 12.34);
+  printf("Lg-style >= .1:\t\"%Lg\"\n", (long double) 0.1234);
+  printf("Lg-style < .1:\t\"%Lg\"\n", (long double) 0.001234);
+  printf("Lg-style big:\t\"%.60Lg\"\n", (long double) 1e20);
+
   printf (" %6.5f\n", .099999999860301614);
   printf (" %6.5f\n", .1);
   printf ("x%5.4fx\n", .5);
 
+  printf (" %6.5Lf\n", (long double) .099999999860301614);
+  printf (" %6.5Lf\n", (long double) .1);
+  printf ("x%5.4Lfx\n", (long double) .5);
+
   printf ("%#03x\n", 1);
 
   printf ("something really insane: %.10000f\n", 1.0);
+  printf ("something really insane (long double): %.10000Lf\n",
+	  (long double) 1.0);
 
   {
     double d = FLT_MIN;
@@ -204,16 +172,25 @@ I am ready for my first lesson today.";
 
   printf ("%15.5e\n", 4.9406564584124654e-324);
 
-#define FORMAT "|%12.4f|%12.4e|%12.4g|\n"
-  printf (FORMAT, 0.0, 0.0, 0.0);
-  printf (FORMAT, 1.0, 1.0, 1.0);
-  printf (FORMAT, -1.0, -1.0, -1.0);
-  printf (FORMAT, 100.0, 100.0, 100.0);
-  printf (FORMAT, 1000.0, 1000.0, 1000.0);
-  printf (FORMAT, 10000.0, 10000.0, 10000.0);
-  printf (FORMAT, 12345.0, 12345.0, 12345.0);
-  printf (FORMAT, 100000.0, 100000.0, 100000.0);
-  printf (FORMAT, 123456.0, 123456.0, 123456.0);
+#define FORMAT "|%12.4f|%12.4e|%12.4g|%12.4Lf|%12.4Lg|\n"
+  printf (FORMAT, 0.0, 0.0, 0.0,
+	  (long double) 0.0, (long double) 0.0);
+  printf (FORMAT, 1.0, 1.0, 1.0,
+	  (long double) 1.0, (long double) 1.0);
+  printf (FORMAT, -1.0, -1.0, -1.0,
+	  (long double) -1.0, (long double) -1.0);
+  printf (FORMAT, 100.0, 100.0, 100.0,
+	  (long double) 100.0, (long double) 100.0);
+  printf (FORMAT, 1000.0, 1000.0, 1000.0,
+	  (long double) 1000.0, (long double) 1000.0);
+  printf (FORMAT, 10000.0, 10000.0, 10000.0,
+	  (long double) 10000.0, (long double) 10000.0);
+  printf (FORMAT, 12345.0, 12345.0, 12345.0,
+	  (long double) 12345.0, (long double) 12345.0);
+  printf (FORMAT, 100000.0, 100000.0, 100000.0,
+	  (long double) 100000.0, (long double) 100000.0);
+  printf (FORMAT, 123456.0, 123456.0, 123456.0,
+	  (long double) 123456.0, (long double) 123456.0);
 #undef	FORMAT
 
   {
@@ -223,11 +200,11 @@ I am ready for my first lesson today.";
 	    snprintf (buf, sizeof (buf), "%30s", "foo"), (int) sizeof (buf),
 	    buf);
     printf ("snprintf (\"%%.999999u\", 10) == %d\n",
-	    snprintf(buf2, sizeof(buf2), "%.999999u", 10));
+	    snprintf (buf2, sizeof (buf2), "%.999999u", 10));
   }
 
-  fp_test ();
-
+  printf("%.8f\n", DBL_MAX);
+  printf("%.8f\n", -DBL_MAX);
   printf ("%e should be 1.234568e+06\n", 1234567.8);
   printf ("%f should be 1234567.800000\n", 1234567.8);
   printf ("%g should be 1.23457e+06\n", 1234567.8);
@@ -321,6 +298,9 @@ rfg1 (void)
   sprintf (buf, "%5.f", 33.3);
   if (strcmp (buf, "   33") != 0)
     printf ("got: '%s', expected: '%s'\n", buf, "   33");
+  sprintf (buf, "%5.Lf", (long double) 33.3);
+  if (strcmp (buf, "   33") != 0)
+    printf ("got: '%s', expected: '%s'\n", buf, "   33");
   sprintf (buf, "%8.e", 33.3e7);
   if (strcmp (buf, "   3e+08") != 0)
     printf ("got: '%s', expected: '%s'\n", buf, "   3e+08");
@@ -328,6 +308,9 @@ rfg1 (void)
   if (strcmp (buf, "   3E+08") != 0)
     printf ("got: '%s', expected: '%s'\n", buf, "   3E+08");
   sprintf (buf, "%.g", 33.3);
+  if (strcmp (buf, "3e+01") != 0)
+    printf ("got: '%s', expected: '%s'\n", buf, "3e+01");
+  sprintf (buf, "%.Lg", (long double) 33.3);
   if (strcmp (buf, "3e+01") != 0)
     printf ("got: '%s', expected: '%s'\n", buf, "3e+01");
   sprintf (buf, "%.G", 33.3);
@@ -351,6 +334,18 @@ rfg2 (void)
     printf ("got: '%s', expected: '%s'\n", buf, "3");
   prec = 0;
   sprintf (buf, "%7.*G", prec, 3.33);
+  if (strcmp (buf, "      3") != 0)
+    printf ("got: '%s', expected: '%s'\n", buf, "      3");
+  prec = 0;
+  sprintf (buf, "%.*Lg", prec, (long double) 3.3);
+  if (strcmp (buf, "3") != 0)
+    printf ("got: '%s', expected: '%s'\n", buf, "3");
+  prec = 0;
+  sprintf (buf, "%.*LG", prec, (long double) 3.3);
+  if (strcmp (buf, "3") != 0)
+    printf ("got: '%s', expected: '%s'\n", buf, "3");
+  prec = 0;
+  sprintf (buf, "%7.*LG", prec, (long double) 3.33);
   if (strcmp (buf, "      3") != 0)
     printf ("got: '%s', expected: '%s'\n", buf, "      3");
   prec = 3;
@@ -390,3 +385,6 @@ rfg3 (void)
     printf ("got: '%s', expected: '%s'\n", buf,
 	    "   12345  1234    11145401322     321.765432   3.217654e+02   5    test-string");
 }
+
+#define TEST_FUNCTION do_test ()
+#include "../test-skeleton.c"

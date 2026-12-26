@@ -1,10 +1,8 @@
 /*
- * Written by J.T. Conklin <jtc@netbsd.org>.
- * Changes for long double by Ulrich Drepper <drepper@cygnus.com>
  * Public domain.
  */
 
-#include <math_private.h>
+#include <libm-alias-ldouble.h>
 
 long double
 __logbl (long double x)
@@ -16,4 +14,4 @@ __logbl (long double x)
   return res;
 }
 
-weak_alias (__logbl, logbl)
+libm_alias_ldouble (__logb, logb)

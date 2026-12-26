@@ -1,12 +1,11 @@
-/* Test case by yaoz@nih.gov.  */
 
 #include <iconv.h>
 #include <stddef.h>
 #include <stdio.h>
 #include <string.h>
 
-int
-main (void)
+static int
+do_test (void)
 {
   char utf8[5];
   wchar_t ucs4[5];
@@ -42,3 +41,6 @@ main (void)
 
   return 0;
 }
+
+#define TEST_FUNCTION do_test ()
+#include "../test-skeleton.c"

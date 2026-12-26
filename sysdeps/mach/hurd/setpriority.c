@@ -1,4 +1,4 @@
-/* Copyright (C) 1994,95,97,2000,02 Free Software Foundation, Inc.
+/* Copyright (C) 1994-2026 Free Software Foundation, Inc.
    This file is part of the GNU C Library.
 
    The GNU C Library is free software; you can redistribute it and/or
@@ -12,21 +12,23 @@
    Lesser General Public License for more details.
 
    You should have received a copy of the GNU Lesser General Public
-   License along with the GNU C Library; if not, write to the Free
-   Software Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA
-   02111-1307 USA.  */
+   License along with the GNU C Library; if not, see
+   <https://www.gnu.org/licenses/>.  */
 
 #include <hurd.h>
 #include <hurd/resource.h>
+#include <sys/param.h>
 
 /* Set the priority of all processes specified by WHICH and WHO
    to PRIO.  Returns 0 on success, -1 on errors.  */
 int
-setpriority (enum __priority_which which, id_t who, int prio)
+__setpriority (enum __priority_which which, id_t who, int prio)
 {
   error_t err;
   error_t pidloser, priloser;
   unsigned int npids, ntasks, nwin, nperm, nacces;
+
+  prio = MAX ((-NZERO), MIN ((NZERO - 1), prio));
 
   error_t setonepriority (pid_t pid, struct procinfo *pi)
     {
@@ -55,11 +57,25 @@ setpriority (enum __priority_which which, id_t who, int prio)
 				    0, 1);
 	  }
 #else
-	  prierr = __task_priority (task, NICE_TO_MACH_PRIORITY (prio), 1);
+	  do {
+#ifdef HAVE_MACH_TASK_MAX_PRIORITY
+	    mach_port_t host = MACH_PORT_NULL;
+	    error_t priverr = __get_privileged_ports (&host, NULL);
+	    if (!priverr)
+	      {
+		prierr = __task_max_priority (host, task, NICE_TO_MACH_PRIORITY (prio), 1, 1);
+		__mach_port_deallocate (__mach_task_self (), host);
+		if (prierr != MIG_BAD_ID)
+		  break;
+	      }
+#endif
+	    prierr = __task_priority (task, NICE_TO_MACH_PRIORITY (prio), 1);
+	  } while (0);
 #endif
 	  __mach_port_deallocate (__mach_task_self (), task);
 	  switch (prierr)
 	    {
+	    case KERN_NO_ACCESS:
 	    case KERN_FAILURE:
 	      ++nacces;
 	      break;
@@ -95,4 +111,5 @@ setpriority (enum __priority_which which, id_t who, int prio)
 
   return err ? __hurd_fail (err) : 0;
 }
-libc_hidden_def (setpriority)
+libc_hidden_def (__setpriority)
+weak_alias (__setpriority, setpriority)

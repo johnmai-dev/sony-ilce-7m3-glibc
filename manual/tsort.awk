@@ -1,7 +1,6 @@
-#! /usr/bin/awk -f
+#!/usr/bin/awk -f
 # Generate topologically sorted list of manual chapters.
-# (C) Copyright 1998, 1999 Free Software Foundation, Inc.
-# Written by Ulrich Drepper <drepper@cygnus.com>, 1998.
+# Copyright (C) 1998-2026 Free Software Foundation, Inc.
 
 BEGIN {
   cnt = 0

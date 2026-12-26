@@ -1,6 +1,5 @@
-/* Copyright (C) 2005 Free Software Foundation, Inc.
+/* Copyright (C) 2005-2026 Free Software Foundation, Inc.
    This file is part of the GNU C Library.
-   Contributed by Jakub Jelinek <jakub@redhat.com>, 2005.
 
    The GNU C Library is free software; you can redistribute it and/or
    modify it under the terms of the GNU Lesser General Public
@@ -13,9 +12,8 @@
    Lesser General Public License for more details.
 
    You should have received a copy of the GNU Lesser General Public
-   License along with the GNU C Library; if not, write to the Free
-   Software Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA
-   02111-1307 USA.  */
+   License along with the GNU C Library; if not, see
+   <https://www.gnu.org/licenses/>.  */
 
 #include <errno.h>
 #include <stdbool.h>
@@ -24,6 +22,7 @@
 #include <sys/wait.h>
 #include <tst-stack-align.h>
 #include <unistd.h>
+#include <libc-diag.h>
 
 static int res, fds[2], result;
 static bool test_destructors;
@@ -93,6 +92,8 @@ do_test (void)
   int des_seen = 0, dso_des_seen = 0;
   while ((len = TEMP_FAILURE_RETRY (read (fds[0], &c, 1))) > 0)
     {
+      DIAG_PUSH_NEEDS_COMMENT_CLANG;
+      DIAG_IGNORE_NEEDS_COMMENT_CLANG (3.2, "-Wimplicit-fallthrough");
       switch (c)
         {
         case 'B':
@@ -114,6 +115,7 @@ do_test (void)
           result = 1;
           break;
         }
+      DIAG_POP_NEEDS_COMMENT_CLANG;
     }
 
   close (fds[0]);
@@ -153,5 +155,4 @@ do_test (void)
   return result;
 }
 
-#define TEST_FUNCTION do_test ()
-#include "../test-skeleton.c"
+#include <support/test-driver.c>

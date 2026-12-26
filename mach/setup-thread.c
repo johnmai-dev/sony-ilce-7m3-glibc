@@ -1,4 +1,4 @@
-/* Copyright (C) 1991,94,1995,1997,2002,2005 Free Software Foundation, Inc.
+/* Copyright (C) 1991-2026 Free Software Foundation, Inc.
    This file is part of the GNU C Library.
 
    The GNU C Library is free software; you can redistribute it and/or
@@ -12,17 +12,69 @@
    Lesser General Public License for more details.
 
    You should have received a copy of the GNU Lesser General Public
-   License along with the GNU C Library; if not, write to the Free
-   Software Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA
-   02111-1307 USA.  */
+   License along with the GNU C Library; if not, see
+   <https://www.gnu.org/licenses/>.  */
 
 #include <mach.h>
+#include <mach/setup-thread.h>
 #include <thread_state.h>
 #include <string.h>
-#include <mach/machine/vm_param.h>
+#include <ldsodefs.h>
 #include "sysdep.h"		/* Defines stack direction.  */
 
 #define	STACK_SIZE	(16 * 1024 * 1024) /* 16MB, arbitrary.  */
+
+static kern_return_t
+mach_setup_thread_impl (task_t task, thread_t thread, int is_call,
+			void *pc, vm_address_t *stack_base,
+			vm_size_t *stack_size)
+{
+  kern_return_t error;
+  struct machine_thread_state ts;
+  mach_msg_type_number_t tssize = MACHINE_THREAD_STATE_COUNT;
+  vm_address_t stack, stack_start;
+  vm_size_t size;
+  int anywhere;
+
+  memset (&ts, 0, sizeof (ts));
+
+  size = stack_size ? *stack_size ? : STACK_SIZE : STACK_SIZE;
+  stack = stack_base ? *stack_base ? : 0 : 0;
+  anywhere = !stack_base || !*stack_base;
+
+  error = __vm_allocate (task, &stack, size + __vm_page_size, anywhere);
+  if (error)
+    return error;
+
+  if (stack_size)
+    *stack_size = size;
+
+#ifdef STACK_GROWTH_DOWN
+  stack_start = stack + __vm_page_size;
+#elif defined (STACK_GROWTH_UP)
+  stack_start = stack;
+  stack += size;
+#else
+  #error stack direction unknown
+#endif
+  if (stack_base)
+    *stack_base = stack_start;
+
+  if (is_call)
+    MACHINE_THREAD_STATE_SETUP_CALL (&ts, stack_start, size, pc);
+  else
+    {
+      MACHINE_THREAD_STATE_SET_PC (&ts, pc);
+      MACHINE_THREAD_STATE_SET_SP (&ts, stack_start, size);
+    }
+
+  /* Create the red zone.  */
+  if (error = __vm_protect (task, stack, __vm_page_size, 0, VM_PROT_NONE))
+    return error;
+
+  return __thread_set_state (thread, MACHINE_NEW_THREAD_STATE_FLAVOR,
+			     (natural_t *) &ts, tssize);
+}
 
 /* Give THREAD a stack and set it to run at PC when resumed.
    If *STACK_SIZE is nonzero, that size of stack is allocated.
@@ -36,45 +88,27 @@ kern_return_t
 __mach_setup_thread (task_t task, thread_t thread, void *pc,
 		     vm_address_t *stack_base, vm_size_t *stack_size)
 {
-  kern_return_t error;
-  struct machine_thread_state ts;
-  mach_msg_type_number_t tssize = MACHINE_THREAD_STATE_COUNT;
-  vm_address_t stack;
-  vm_size_t size;
-  int anywhere;
-
-  size = stack_size ? *stack_size ? : STACK_SIZE : STACK_SIZE;
-  stack = stack_base ? *stack_base ? : 0 : 0;
-  anywhere = !stack_base || !*stack_base;
-
-  error = __vm_allocate (task, &stack, size + __vm_page_size, anywhere);
-  if (error)
-    return error;
-
-  if (stack_size)
-    *stack_size = size;
-
-  memset (&ts, 0, sizeof (ts));
-  MACHINE_THREAD_STATE_SET_PC (&ts, pc);
-#ifdef STACK_GROWTH_DOWN
-  if (stack_base)
-    *stack_base = stack + __vm_page_size;
-  ts.SP = stack + __vm_page_size + size;
-#elif defined (STACK_GROWTH_UP)
-  if (stack_base)
-    *stack_base = stack;
-  ts.SP = stack;
-  stack += size;
-#else
-  #error stack direction unknown
-#endif
-
-  /* Create the red zone.  */
-  if (error = __vm_protect (task, stack, __vm_page_size, 0, VM_PROT_NONE))
-    return error;
-
-  return __thread_set_state (thread, MACHINE_THREAD_STATE_FLAVOR,
-			     (natural_t *) &ts, tssize);
+  return mach_setup_thread_impl (task, thread, 0, pc, stack_base, stack_size);
 }
 
 weak_alias (__mach_setup_thread, mach_setup_thread)
+
+kern_return_t
+__mach_setup_thread_call (task_t task, thread_t thread, void *pc,
+			  vm_address_t *stack_base, vm_size_t *stack_size)
+{
+  return mach_setup_thread_impl (task, thread, 1, pc, stack_base, stack_size);
+}
+
+/* Give THREAD a TLS area.  */
+kern_return_t
+__mach_setup_tls (thread_t thread)
+{
+  tcbhead_t *tcb = _dl_allocate_tls (NULL);
+  if (tcb == NULL)
+    return KERN_RESOURCE_SHORTAGE;
+
+  return _hurd_tls_new (thread, tcb);
+}
+
+weak_alias (__mach_setup_tls, mach_setup_tls)

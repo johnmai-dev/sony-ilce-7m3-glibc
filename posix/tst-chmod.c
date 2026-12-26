@@ -1,7 +1,6 @@
 /* Test for chmod functions.
-   Copyright (C) 2000, 2004 Free Software Foundation, Inc.
+   Copyright (C) 2000-2026 Free Software Foundation, Inc.
    This file is part of the GNU C Library.
-   Contributed by Ulrich Drepper <drepper@cygnus.com>, 2000.
 
    The GNU C Library is free software; you can redistribute it and/or
    modify it under the terms of the GNU Lesser General Public
@@ -14,9 +13,8 @@
    Lesser General Public License for more details.
 
    You should have received a copy of the GNU Lesser General Public
-   License along with the GNU C Library; if not, write to the Free
-   Software Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA
-   02111-1307 USA.  */
+   License along with the GNU C Library; if not, see
+   <https://www.gnu.org/licenses/>.  */
 
 #include <dirent.h>
 #include <errno.h>
@@ -28,6 +26,9 @@
 #include <string.h>
 #include <unistd.h>
 #include <sys/stat.h>
+#include <time.h>
+
+#include <support/xunistd.h>
 
 
 #define OUT_OF_MEMORY \
@@ -36,6 +37,21 @@
     result = 1;								      \
     goto fail;								      \
   } while (0)
+
+/* On some emulated targets sleep may result in inconsistent wait
+   times which will lead to the failure of this test.  To account
+   for this we use the CLOCK_PROCESS_CPUTIME_ID clock ID while
+   also consuming CPU time by repeatedly calling clock_gettime. */
+static void
+test_sleep (signed long seconds)
+{
+  struct timespec ts;
+  clock_gettime (CLOCK_PROCESS_CPUTIME_ID, &ts);
+  signed long end = ts.tv_sec + seconds;
+  signed long end_ns = ts.tv_nsec;
+  while (ts.tv_sec < end || (ts.tv_sec == end && ts.tv_nsec < end_ns))
+    clock_gettime (CLOCK_PROCESS_CPUTIME_ID, &ts);
+}
 
 static int
 do_test (int argc, char *argv[])
@@ -108,7 +124,7 @@ do_test (int argc, char *argv[])
     }
 
   /* We have to wait for a second to make sure the ctime changes.  */
-  sleep (1);
+  test_sleep (1);
 
   /* Remove all access rights from the directory.  */
   if (chmod (testdir, 0) != 0)
@@ -231,11 +247,12 @@ do_test (int argc, char *argv[])
   close (fd);
 
   snprintf (buf, buflen, "%s/..", testdir);
-  chdir (buf);
+  xchdir (buf);
+
   /* We are now in the directory above the one we create the test
      directory in.  */
 
-  sleep (1);
+  test_sleep (1);
   snprintf (buf, buflen, "./%s/../%s/file",
 	    basename (testdir), basename (testdir));
   if (chmod (buf, 0600) != 0)
@@ -351,7 +368,7 @@ do_test (int argc, char *argv[])
     }
 
  fail:
-  chdir (startdir);
+  xchdir (startdir);
 
   /* Remove all the files.  */
   chmod (testdir, 0700);
@@ -369,10 +386,5 @@ do_test (int argc, char *argv[])
 
   return result;
 }
-
-
-/* We need a few seconds since we have a few sleeps in the code.  */
-#define TIMEOUT	20
-
 
 #include "../test-skeleton.c"

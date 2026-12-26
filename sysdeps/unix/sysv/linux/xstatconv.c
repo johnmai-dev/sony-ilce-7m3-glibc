@@ -1,6 +1,5 @@
 /* Convert between the kernel's `struct stat' format, and libc's.
-   Copyright (C) 1991,1995-1997,2000,2002,2003,2007
-   Free Software Foundation, Inc.
+   Copyright (C) 1991-2026 Free Software Foundation, Inc.
    This file is part of the GNU C Library.
 
    The GNU C Library is free software; you can redistribute it and/or
@@ -14,26 +13,20 @@
    Lesser General Public License for more details.
 
    You should have received a copy of the GNU Lesser General Public
-   License along with the GNU C Library; if not, write to the Free
-   Software Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA
-   02111-1307 USA.  */
+   License along with the GNU C Library; if not, see
+   <https://www.gnu.org/licenses/>.  */
 
 #include <errno.h>
 #include <sys/stat.h>
 #include <kernel_stat.h>
-#include <kernel-features.h>
+#include <sysdep.h>
 
-#ifdef STAT_IS_KERNEL_STAT
-
-/* Dummy.  */
-struct kernel_stat;
-
-#else
+#if !STAT_IS_KERNEL_STAT
 
 #include <string.h>
 
 
-#if !defined __ASSUME_STAT64_SYSCALL || defined XSTAT_IS_XSTAT64
+#if XSTAT_IS_XSTAT64
 int
 __xstat_conv (int vers, struct kernel_stat *kbuf, void *ubuf)
 {
@@ -80,26 +73,25 @@ __xstat_conv (int vers, struct kernel_stat *kbuf, void *ubuf)
 	buf->st_ctime = kbuf->st_ctime;
 #endif
 #ifdef _HAVE_STAT___UNUSED1
-	buf->__unused1 = 0;
+	buf->__glibc_reserved1 = 0;
 #endif
 #ifdef _HAVE_STAT___UNUSED2
-	buf->__unused2 = 0;
+	buf->__glibc_reserved2 = 0;
 #endif
 #ifdef _HAVE_STAT___UNUSED3
-	buf->__unused3 = 0;
+	buf->__glibc_reserved3 = 0;
 #endif
 #ifdef _HAVE_STAT___UNUSED4
-	buf->__unused4 = 0;
+	buf->__glibc_reserved4 = 0;
 #endif
 #ifdef _HAVE_STAT___UNUSED5
-	buf->__unused5 = 0;
+	buf->__glibc_reserved5 = 0;
 #endif
       }
       break;
 
     default:
-      __set_errno (EINVAL);
-      return -1;
+      return INLINE_SYSCALL_ERROR_RETURN_VALUE (EINVAL);
     }
 
   return 0;
@@ -109,7 +101,7 @@ __xstat_conv (int vers, struct kernel_stat *kbuf, void *ubuf)
 int
 __xstat64_conv (int vers, struct kernel_stat *kbuf, void *ubuf)
 {
-#ifdef XSTAT_IS_XSTAT64
+#if XSTAT_IS_XSTAT64
   return __xstat_conv (vers, kbuf, ubuf);
 #else
   switch (vers)
@@ -151,19 +143,19 @@ __xstat64_conv (int vers, struct kernel_stat *kbuf, void *ubuf)
 	buf->st_ctime = kbuf->st_ctime;
 #endif
 #ifdef _HAVE_STAT64___UNUSED1
-	buf->__unused1 = 0;
+	buf->__glibc_reserved1 = 0;
 #endif
 #ifdef _HAVE_STAT64___UNUSED2
-	buf->__unused2 = 0;
+	buf->__glibc_reserved2 = 0;
 #endif
 #ifdef _HAVE_STAT64___UNUSED3
-	buf->__unused3 = 0;
+	buf->__glibc_reserved3 = 0;
 #endif
 #ifdef _HAVE_STAT64___UNUSED4
-	buf->__unused4 = 0;
+	buf->__glibc_reserved4 = 0;
 #endif
 #ifdef _HAVE_STAT64___UNUSED5
-	buf->__unused5 = 0;
+	buf->__glibc_reserved5 = 0;
 #endif
       }
       break;
@@ -172,8 +164,7 @@ __xstat64_conv (int vers, struct kernel_stat *kbuf, void *ubuf)
 	 _STAT_VER_KERNEL does not make sense.  */
     case _STAT_VER_KERNEL:
     default:
-      __set_errno (EINVAL);
-      return -1;
+      return INLINE_SYSCALL_ERROR_RETURN_VALUE (EINVAL);
     }
 
   return 0;
@@ -193,30 +184,10 @@ __xstat32_conv (int vers, struct stat64 *kbuf, struct stat *buf)
 #ifdef _HAVE_STAT___PAD1
 	buf->__pad1 = 0;
 #endif
-#ifdef _HAVE_STAT64___ST_INO
-# if __ASSUME_ST_INO_64_BIT == 0
-	if (kbuf->st_ino == 0)
-	  buf->st_ino = kbuf->__st_ino;
-	else
-# endif
-	  {
-	    buf->st_ino = kbuf->st_ino;
-	    if (sizeof (buf->st_ino) != sizeof (kbuf->st_ino)
-		&& buf->st_ino != kbuf->st_ino)
-	      {
-		__set_errno (EOVERFLOW);
-		return -1;
-	      }
-	  }
-#else
 	buf->st_ino = kbuf->st_ino;
 	if (sizeof (buf->st_ino) != sizeof (kbuf->st_ino)
 	    && buf->st_ino != kbuf->st_ino)
-	  {
-	    __set_errno (EOVERFLOW);
-	    return -1;
-	  }
-#endif
+	  return INLINE_SYSCALL_ERROR_RETURN_VALUE (EOVERFLOW);
 	buf->st_mode = kbuf->st_mode;
 	buf->st_nlink = kbuf->st_nlink;
 	buf->st_uid = kbuf->st_uid;
@@ -229,19 +200,13 @@ __xstat32_conv (int vers, struct stat64 *kbuf, struct stat *buf)
 	/* Check for overflow.  */
 	if (sizeof (buf->st_size) != sizeof (kbuf->st_size)
 	    && buf->st_size != kbuf->st_size)
-	  {
-	    __set_errno (EOVERFLOW);
-	    return -1;
-	  }
+	  return INLINE_SYSCALL_ERROR_RETURN_VALUE (EOVERFLOW);
 	buf->st_blksize = kbuf->st_blksize;
 	buf->st_blocks = kbuf->st_blocks;
 	/* Check for overflow.  */
 	if (sizeof (buf->st_blocks) != sizeof (kbuf->st_blocks)
 	    && buf->st_blocks != kbuf->st_blocks)
-	  {
-	    __set_errno (EOVERFLOW);
-	    return -1;
-	  }
+	  return INLINE_SYSCALL_ERROR_RETURN_VALUE (EOVERFLOW);
 #ifdef _HAVE_STAT_NSEC
 	buf->st_atim.tv_sec = kbuf->st_atim.tv_sec;
 	buf->st_atim.tv_nsec = kbuf->st_atim.tv_nsec;
@@ -256,19 +221,19 @@ __xstat32_conv (int vers, struct stat64 *kbuf, struct stat *buf)
 #endif
 
 #ifdef _HAVE_STAT___UNUSED1
-	buf->__unused1 = 0;
+	buf->__glibc_reserved1 = 0;
 #endif
 #ifdef _HAVE_STAT___UNUSED2
-	buf->__unused2 = 0;
+	buf->__glibc_reserved2 = 0;
 #endif
 #ifdef _HAVE_STAT___UNUSED3
-	buf->__unused3 = 0;
+	buf->__glibc_reserved3 = 0;
 #endif
 #ifdef _HAVE_STAT___UNUSED4
-	buf->__unused4 = 0;
+	buf->__glibc_reserved4 = 0;
 #endif
 #ifdef _HAVE_STAT___UNUSED5
-	buf->__unused5 = 0;
+	buf->__glibc_reserved5 = 0;
 #endif
       }
       break;
@@ -277,8 +242,7 @@ __xstat32_conv (int vers, struct stat64 *kbuf, struct stat *buf)
 	 _STAT_VER_KERNEL does not make sense.  */
     case _STAT_VER_KERNEL:
     default:
-      __set_errno (EINVAL);
-      return -1;
+      return INLINE_SYSCALL_ERROR_RETURN_VALUE (EINVAL);
     }
 
   return 0;

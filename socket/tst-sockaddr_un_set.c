@@ -1,5 +1,5 @@
 /* Test the __sockaddr_un_set function.
-   Copyright (C) 2022 Free Software Foundation, Inc.
+   Copyright (C) 2022-2026 Free Software Foundation, Inc.
    This file is part of the GNU C Library.
 
    The GNU C Library is free software; you can redistribute it and/or
@@ -26,7 +26,6 @@ static int
 do_test (void)
 {
   struct sockaddr_un sun;
-  int result = 0;
 
   memset (&sun, 0xcc, sizeof (sun));
   __sockaddr_un_set (&sun, "");
@@ -35,8 +34,7 @@ do_test (void)
 
   memset (&sun, 0xcc, sizeof (sun));
   TEST_COMPARE (__sockaddr_un_set (&sun, "/example"), 0);
-  if (strcmp (sun.sun_path, "/example"))
-      result = 1;
+  TEST_COMPARE_STRING (sun.sun_path, "/example");
 
   {
     char pathname[108];         /* Length of sun_path (ABI constant).  */
@@ -45,8 +43,7 @@ do_test (void)
     memset (&sun, 0xcc, sizeof (sun));
     TEST_COMPARE (__sockaddr_un_set (&sun, pathname), 0);
     TEST_COMPARE (sun.sun_family, AF_UNIX);
-    if (strcmp (sun.sun_path, pathname))
-        result = 1;
+    TEST_COMPARE_STRING (sun.sun_path, pathname);
   }
 
   {
@@ -59,7 +56,7 @@ do_test (void)
     TEST_COMPARE (errno, EINVAL);
   }
 
-  return result;
+  return 0;
 }
 
 #include <support/test-driver.c>
