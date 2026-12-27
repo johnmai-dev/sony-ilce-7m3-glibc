@@ -28,7 +28,9 @@
 
 #include <shlib-compat.h>
 
-#ifndef HAVE_CLOCK_GETTIME_VSYSCALL
+/* ARM provides the vDSO macros via libc-vdso.h only in shared builds.
+   Use the system call path for static libpthread as well.  */
+#if !defined SHARED || !defined HAVE_CLOCK_GETTIME_VSYSCALL
 # undef INTERNAL_VSYSCALL
 # define INTERNAL_VSYSCALL INTERNAL_SYSCALL
 # undef INLINE_VSYSCALL
