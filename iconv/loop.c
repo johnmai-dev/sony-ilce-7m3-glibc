@@ -373,10 +373,6 @@ SINGLE(LOOPFCT) (struct __gconv_step *step,
   unsigned char *outptr = *outptrp;
   size_t inlen;
 
-#  ifdef INIT_PARAMS
-  INIT_PARAMS;
-#  endif
-
 #  ifdef UNPACK_BYTES
   UNPACK_BYTES
 #  else
@@ -413,6 +409,7 @@ SINGLE(LOOPFCT) (struct __gconv_step *step,
       assert (inlen_after <= sizeof (state->__value.__wchb));
       for (; inlen < inlen_after; inlen++)
 	state->__value.__wchb[inlen] = *inptr++;
+      state->__count = (state->__count & ~7) | inlen_after;
 #  endif
 
       return __GCONV_INCOMPLETE_INPUT;
@@ -432,11 +429,24 @@ SINGLE(LOOPFCT) (struct __gconv_step *step,
   inptr = bytebuf;
   inend = &bytebuf[inlen];
 
+#  ifdef INIT_PARAMS
+  /* The saved byte count is not part of the shift state.  */
+  int saved_count = state->__count;
+  state->__count &= ~7;
+  INIT_PARAMS;
+#  endif
+
   do
     {
       BODY
     }
   while (0);
+
+#  ifdef INIT_PARAMS
+  /* Error handling may have updated the state.  Keep the prefix for
+     a retry until we know how many input bytes were consumed.  */
+  state->__count = saved_count;
+#  endif
 
   /* Now we either have produced an output character and consumed all the
      bytes from the state and at least one more, or the character is still
@@ -451,6 +461,9 @@ SINGLE(LOOPFCT) (struct __gconv_step *step,
       *outptrp = outptr;
 
       result = __GCONV_OK;
+
+      /* A split escape sequence may have changed the shift state.  */
+      UPDATE_PARAMS;
 
       /* Clear the state buffer.  */
 #  ifdef CLEAR_STATE
@@ -473,7 +486,7 @@ SINGLE(LOOPFCT) (struct __gconv_step *step,
 #  else
       /* We don't have enough input for another complete input
 	 character.  */
-      assert (inend - inptr > (state->__count & ~7));
+      assert (inend - inptr > (state->__count & 7));
       assert (inend - inptr <= sizeof (state->__value.__wchb));
       assert (inend - inptr <= sizeof (bytebuf));
       state->__count = (state->__count & ~7) | (inend - inptr);
