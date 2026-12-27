@@ -1389,6 +1389,13 @@ else
 fi
 AC_SUBST(fno_unit_at_a_time)
 
+AC_CACHE_CHECK(for -flink-libatomic, libc_cv_cc_link_libatomic, [dnl
+LIBC_TRY_CC_OPTION([$CFLAGS $CPPFLAGS -Werror -flink-libatomic],
+		   [libc_cv_cc_link_libatomic=yes],
+		   [libc_cv_cc_link_libatomic=no])
+])
+AC_SUBST(libc_cv_cc_link_libatomic)
+
 AC_CACHE_CHECK(for -fstack-protector, libc_cv_ssp, [dnl
 LIBC_TRY_CC_OPTION([$CFLAGS $CPPFLAGS -Werror -fstack-protector],
 		   [libc_cv_ssp=yes],

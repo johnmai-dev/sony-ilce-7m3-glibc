@@ -367,6 +367,13 @@ ifndef static-start-installed-name
 static-start-installed-name = $(start-installed-name)
 endif
 
+# GCC 16 can add libatomic implicitly even to shared module links.
+# During bootstrap libatomic itself needs libc.  Keep glibc's shared
+# objects independent of it, just like the explicit -nostdlib links.
+ifeq (yes,$(have-cc-link-libatomic))
+LDFLAGS.so += -fno-link-libatomic
+endif
+
 ifeq (yesyes,$(build-shared)$(have-z-combreloc))
 combreloc-LDFLAGS = -Wl,-z,combreloc
 LDFLAGS.so += $(combreloc-LDFLAGS)
