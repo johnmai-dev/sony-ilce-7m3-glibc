@@ -42,6 +42,8 @@ __libc_ifunc_impl_list (const char *name, struct libc_ifunc_impl *array,
   bool use_vfp = true;
 # ifdef __SOFTFP__
   use_vfp = (GLRO(dl_hwcap) & HWCAP_ARM_VFP) != 0;
+  /* The NEON copy loop also executes VFP instructions.  */
+  use_neon = use_neon && use_vfp;
 # endif
 #endif
 

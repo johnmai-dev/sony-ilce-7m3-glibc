@@ -29,12 +29,13 @@
 ENTRY(memcpy)
 	.type	memcpy, %gnu_indirect_function
 # ifdef __SOFTFP__
+	/* Even the NEON implementation uses VFP instructions for
+	   aligned copies.  Only select it if both are available.  */
 	ldr	r1, .Lmemcpy_arm
 	tst	r0, #HWCAP_ARM_VFP
-	ldrne	r1, .Lmemcpy_vfp
-# else
-	ldr	r1, .Lmemcpy_vfp
+	beq	1f
 # endif
+	ldr	r1, .Lmemcpy_vfp
 	tst	r0, #HWCAP_ARM_NEON
 	ldrne	r1, .Lmemcpy_neon
 1:
