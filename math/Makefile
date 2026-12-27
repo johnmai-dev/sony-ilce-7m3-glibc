@@ -287,6 +287,10 @@ ifneq ($(long-double-fcts),yes)
 # defining those aliases, tell <math.h> to declare the `FUNCl' names with
 # `double' instead of `long double'.
 math-CPPFLAGS += -DNO_LONG_DOUBLE -D_Mlong_double_=double
+# On these targets the long double aliases use the double ABI.  Their
+# pointer parameters differ from the long double built-in prototypes.
+CFLAGS-s_modf.c += -fno-builtin-modfl
+CFLAGS-s_sincos.c += -fno-builtin-sincosl
 endif
 
 # The -lieee library is actually an object file.

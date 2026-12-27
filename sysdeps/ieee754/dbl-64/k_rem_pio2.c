@@ -296,6 +296,8 @@ recompute:
       q[i] = fw * (double) iq[i]; fw *= twon24;
     }
 
+  /* Compute the leading term even when the trailing terms vanish.  */
+  fq[0] = 0.0;
   /* compute PIo2[0,...,jp]*q[jz,...,0] */
   for (i = jz; i >= 0; i--)
     {

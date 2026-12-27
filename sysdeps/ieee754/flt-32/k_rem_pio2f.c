@@ -154,6 +154,7 @@ recompute:
 	    q[i] = fw*(float)iq[i]; fw*=twon8;
 	}
 
+	fq[0] = 0.0f;
     /* compute PIo2[0,...,jp]*q[jz,...,0] */
 	for(i=jz;i>=0;i--) {
 	    for(fw=0.0,k=0;k<=jp&&k<=jz-i;k++) fw += PIo2[k]*q[i+k];
