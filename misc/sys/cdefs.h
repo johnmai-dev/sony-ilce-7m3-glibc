@@ -441,4 +441,19 @@
 # endif
 #endif
 
+/* Fixed-width fields such as utmp entries may fill the entire array.  */
+#if __GNUC_PREREQ (8, 0)
+# define __attribute_nonstring__ __attribute__ ((__nonstring__))
+#else
+# define __attribute_nonstring__
+#endif
+
+/* Copy function attributes to aliases, including hidden definitions.  */
+#undef __attribute_copy__
+#if __GNUC_PREREQ (9, 0)
+# define __attribute_copy__(arg) __attribute__ ((__copy__ (arg)))
+#else
+# define __attribute_copy__(arg)
+#endif
+
 #endif	 /* sys/cdefs.h */

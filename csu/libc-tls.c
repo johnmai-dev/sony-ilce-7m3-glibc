@@ -17,6 +17,7 @@
    <http://www.gnu.org/licenses/>.  */
 
 #include <errno.h>
+#include <stddef.h>
 #include <ldsodefs.h>
 #include <tls.h>
 #include <unistd.h>
@@ -34,13 +35,13 @@ dtv_t _dl_static_dtv[2 + TLS_SLOTINFO_SURPLUS];
 static struct
 {
   struct dtv_slotinfo_list si;
-  /* The dtv_slotinfo_list data structure does not include the actual
-     information since it is defined as an array of size zero.  We define
-     here the necessary entries.  Note that it is not important whether
-     there is padding or not since we will always access the information
-     through the 'si' element.  */
+  /* Provide storage for the trailing slotinfo array that the dynamic
+     loader accesses through si.  */
   struct dtv_slotinfo info[2 + TLS_SLOTINFO_SURPLUS];
 } static_slotinfo;
+_Static_assert (offsetof (__typeof__ (static_slotinfo), info)
+		== offsetof (struct dtv_slotinfo_list, slotinfo),
+		"static TLS slots must follow the slotinfo header");
 
 
 /* Highest dtv index currently needed.  */
@@ -72,9 +73,8 @@ static void
 init_slotinfo (void)
 {
   /* Create the slotinfo list.  */
-  static_slotinfo.si.len = (((char *) (&static_slotinfo + 1)
-			     - (char *) &static_slotinfo.si.slotinfo[0])
-			    / sizeof static_slotinfo.si.slotinfo[0]);
+  static_slotinfo.si.len = (sizeof static_slotinfo.info
+			    / sizeof static_slotinfo.info[0]);
   // static_slotinfo.si.next = NULL;	already zero
 
   /* The slotinfo list.  Will be extended by the code doing dynamic
@@ -204,8 +204,8 @@ __libc_setup_tls (size_t tcbsize, size_t tcbalign)
   main_map->l_tls_modid = 1;
 
   init_slotinfo ();
-  // static_slotinfo.si.slotinfo[1].gen = 0; already zero
-  static_slotinfo.si.slotinfo[1].map = main_map;
+  // static_slotinfo.info[1].gen = 0; already zero
+  static_slotinfo.info[1].map = main_map;
 
   memsz = roundup (memsz, align ?: 1);
 

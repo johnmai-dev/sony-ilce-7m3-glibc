@@ -26,6 +26,7 @@
 #include <sys/mman.h>
 #include <sys/param.h>
 #include <sys/stat.h>
+#include <stddef.h>
 #include <ldsodefs.h>
 #include <_itoa.h>
 #include <entry.h>
@@ -253,6 +254,13 @@ struct rtld_global _rtld_global =
 extern struct rtld_global _rtld_local
     __attribute__ ((alias ("_rtld_global"), visibility ("hidden")));
 
+
+/* The audit callbacks access the same slots through the trailing array
+   in the dynamic linker's link map.  */
+_Static_assert (offsetof (struct rtld_global, audit_data)
+		== offsetof (struct rtld_global, _dl_rtld_map)
+		   + offsetof (struct link_map, l_audit),
+		"loader audit slots must follow the link map");
 
 /* This variable is similar to _rtld_local, but all values are
    read-only after relocation.  */
@@ -1504,14 +1512,7 @@ ERROR: ld.so: object '%s' cannot be loaded as audit interface: %s; ignored.\n",
 
 		      /* Store the pointer.  */
 		      if (err_str == NULL && largs.result != NULL)
-			{
-			  newp->fptr[cnt] = largs.result;
-
-			  /* The dynamic linker link map is statically
-			     allocated, initialize the data now.   */
-			  GL(dl_rtld_map).l_audit[cnt].cookie
-			    = (intptr_t) &GL(dl_rtld_map);
-			}
+			newp->fptr[cnt] = largs.result;
 		      else
 			newp->fptr[cnt] = NULL;
 		      ++cnt;
@@ -1527,6 +1528,10 @@ ERROR: ld.so: object '%s' cannot be loaded as audit interface: %s; ignored.\n",
 		    last_audit = GLRO(dl_audit) = &newp->ifaces;
 		  else
 		    last_audit = last_audit->next = &newp->ifaces;
+		  /* The static loader map has one audit slot per module,
+		     independent of how many callbacks it implements.  */
+		  _rtld_local.audit_data[GLRO(dl_naudit)].cookie
+		    = (uintptr_t) &GL(dl_rtld_map);
 		  ++GLRO(dl_naudit);
 
 		  /* Mark the DSO as being used for auditing.  */
