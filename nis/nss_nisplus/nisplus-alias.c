@@ -150,8 +150,10 @@ _nss_nisplus_parse_aliasent (nis_result *result, unsigned long entry,
 
       if (line != alias->alias_members[alias->alias_members_len])
 	{
-	  *line++ = '\0';
 	  ++alias->alias_members_len;
+	  if (*line == '\0')
+	    break;
+	  *line++ = '\0';
 	}
       else if (*line == ',')
 	++line;
