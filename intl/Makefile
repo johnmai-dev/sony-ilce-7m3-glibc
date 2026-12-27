@@ -124,6 +124,9 @@ $(objpfx)msgs.h: po2test.awk ../po/de.po
 	$(make-target-directory)
 	LC_ALL=C $(AWK) -f $^ > $@
 
+# Only the Bison parser sets yynerrs without reading it.
+CFLAGS-plural.c += -Wno-unused-but-set-variable
+
 CFLAGS-tst-gettext.c = -DTESTSTRS_H=\"$(objpfx)msgs.h\"
 CFLAGS-tst-translit.c = -DOBJPFX=\"$(objpfx)\"
 CFLAGS-tst-gettext2.c = -DOBJPFX=\"$(objpfx)\"
@@ -150,8 +153,7 @@ $(objpfx)tst-gettext5.out: $(objpfx)tst-gettext.out
 $(objpfx)tst-gettext6.out: $(objpfx)tst-gettext.out
 
 CPPFLAGS += -D'LOCALEDIR="$(msgcatdir)"' \
-	    -D'LOCALE_ALIAS_PATH="$(msgcatdir)"' \
-	    -Wno-unused-but-set-variable
+	    -D'LOCALE_ALIAS_PATH="$(msgcatdir)"'
 BISONFLAGS = --yacc --name-prefix=__gettext --output
 
 $(inst_msgcatdir)/locale.alias: locale.alias $(+force)
