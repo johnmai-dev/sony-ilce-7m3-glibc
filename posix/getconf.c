@@ -29,20 +29,20 @@
 #define NEED_SPEC_ARRAY 1
 #include <posix-conf-vars.h>
 
-/* If all of the environments are defined in environments.h, then we don't need
-   to bother with doing a runtime check for a specific environment.  */
-#if (defined _SC_V6_ILP32_OFF32 \
-     && defined _SC_V7_LPBIG_OFFBIG \
-     && defined _SC_XBS5_LP64_OFF64 \
-     && defined _SC_V6_LP64_OFF64 \
-     && defined _SC_V7_ILP32_OFFBIG \
-     && defined _SC_V6_LPBIG_OFFBIG \
-     && defined _SC_V7_LP64_OFF64 \
-     && defined _SC_V7_ILP32_OFF32 \
-     && defined _SC_XBS5_LPBIG_OFFBIG \
-     && defined _SC_XBS5_ILP32_OFFBIG \
-     && defined _SC_V6_ILP32_OFFBIG \
-     && defined _SC_XBS5_ILP32_OFF32)
+/* Only an optional environment needs a separate getconf executable.
+   Check the same macros that guard the individual switch cases.  */
+#if (defined _POSIX_V6_ILP32_OFF32 \
+     && defined _POSIX_V7_LPBIG_OFFBIG \
+     && defined _XBS5_LP64_OFF64 \
+     && defined _POSIX_V6_LP64_OFF64 \
+     && defined _POSIX_V7_ILP32_OFFBIG \
+     && defined _POSIX_V6_LPBIG_OFFBIG \
+     && defined _POSIX_V7_LP64_OFF64 \
+     && defined _POSIX_V7_ILP32_OFF32 \
+     && defined _XBS5_LPBIG_OFFBIG \
+     && defined _XBS5_ILP32_OFFBIG \
+     && defined _POSIX_V6_ILP32_OFFBIG \
+     && defined _XBS5_ILP32_OFF32)
 # define ALL_ENVIRONMENTS_DEFINED 1
 #endif
 
@@ -505,30 +505,14 @@ environment SPEC.\n\n"));
       return 0;
     }
 
-#ifdef ALL_ENVIRONMENTS_DEFINED
-  if (argc > 1 && strncmp (argv[1], "-v", 2) == 0)
-    {
-      if (argv[1][2] == '\0')
-	{
-	  if (argc < 3)
-	    usage ();
-
-	  argv += 2;
-	  argc -= 2;
-	}
-      else
-	{
-	  argv += 1;
-	  argc -= 1;
-	}
-    }
-#else
   const char *getconf_dir = getenv ("GETCONF_DIR") ?: GETCONF_DIR;
   size_t getconf_dirlen = strlen (getconf_dir);
 
   const char *spec = NULL;
   char buf[sizeof "POSIX_V6_LPBIG_OFFBIG"];
+#ifndef ALL_ENVIRONMENTS_DEFINED
   char *argv0 = argv[0];
+#endif
   if (argc > 1 && strncmp (argv[1], "-v", 2) == 0)
     {
       if (argv[1][2] == '\0')
@@ -571,6 +555,7 @@ environment SPEC.\n\n"));
       if (i == nspecs)
 	error (2, 0, _("unknown specification \"%s\""), spec);
 
+#ifndef ALL_ENVIRONMENTS_DEFINED
       switch (specs[i].num)
 	{
 # ifndef _XBS5_ILP32_OFF32
@@ -626,8 +611,8 @@ environment SPEC.\n\n"));
 	  default:
 	    break;
 	}
-    }
 #endif
+    }
 
   if (argc > 1 && strcmp (argv[1], "-a") == 0)
     {
