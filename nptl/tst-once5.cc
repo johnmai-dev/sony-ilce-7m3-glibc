@@ -26,13 +26,13 @@ static pthread_once_t once = PTHREAD_ONCE_INIT;
 // Exception type thrown from the pthread_once init routine.
 struct OnceException { };
 
-// Test iteration counter.
-static int niter;
+// Count actual invocations, including those that throw.
+static int calls;
 
 static void
 init_routine (void)
 {
-  if (niter < 2)
+  if (++calls <= 2)
     throw OnceException ();
 }
 
@@ -42,40 +42,43 @@ init_routine (void)
 static int
 do_test (void)
 {
-  int result = 1;
-
-  // Repeat three times, having the init routine throw the first two
-  // times and succeed on the final attempt.
-  for (niter = 0; niter != 3; ++niter) {
-
-    try {
-      int rc = pthread_once (&once, init_routine);
-      if (rc)
-        fprintf (stderr, "pthread_once failed: %i (%s)\n",
-                 rc, strerror (rc));
-
-      if (niter < 2)
-        fputs ("pthread_once unexpectedly returned without"
-               " throwing an exception", stderr);
+  // The first two calls throw.  The third succeeds and the fourth
+  // must not run the initializer again.
+  for (int i = 1; i <= 4; ++i)
+    {
+      try
+        {
+          int rc = pthread_once (&once, init_routine);
+          if (rc)
+            {
+              fprintf (stderr, "pthread_once failed: %i (%s)\n",
+                       rc, strerror (rc));
+              return 1;
+            }
+          if (i <= 2 || calls != 3)
+            {
+              fprintf (stderr, "iteration %d: unexpected call count %d\n",
+                       i, calls);
+              return 1;
+            }
+        }
+      catch (OnceException)
+        {
+          if (i > 2 || calls != i)
+            {
+              fputs ("pthread_once unexpectedly threw\n", stderr);
+              return 1;
+            }
+        }
+      catch (...)
+        {
+          fputs ("pthread_once threw an unknown exception\n", stderr);
+          return 1;
+        }
     }
-    catch (OnceException) {
-      if (1 < niter)
-        fputs ("pthread_once unexpectedly threw", stderr);
-      result = 0;
-    }
-    catch (...) {
-      fputs ("pthread_once threw an unknown exception", stderr);
-    }
 
-    // Abort the test on the first failure.
-    if (result)
-      break;
-  }
-
-  return result;
+  return 0;
 }
 
-// The test currently hangs and is XFAILed.  Reduce the timeout.
-#define TIMEOUT 1
 #define TEST_FUNCTION do_test ()
 #include "../test-skeleton.c"
