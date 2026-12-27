@@ -26,7 +26,7 @@
 
 
 /* List of active SIGEV_THREAD timers.  */
-struct timer *__active_timer_sigev_thread;
+struct thread_timer *__active_timer_sigev_thread;
 /* Lock for the __active_timer_sigev_thread.  */
 pthread_mutex_t __active_timer_sigev_thread_lock = PTHREAD_MUTEX_INITIALIZER;
 
@@ -92,13 +92,13 @@ timer_helper_thread (void *arg)
 	{
 	  if (si.si_code == SI_TIMER)
 	    {
-	      struct timer *tk = (struct timer *) si.si_ptr;
+	      struct thread_timer *tk = (struct thread_timer *) si.si_ptr;
 
 	      /* Check the timer is still used and will not go away
 		 while we are reading the values here.  */
 	      pthread_mutex_lock (&__active_timer_sigev_thread_lock);
 
-	      struct timer *runp = __active_timer_sigev_thread;
+	      struct thread_timer *runp = __active_timer_sigev_thread;
 	      while (runp != NULL)
 		if (runp == tk)
 		  break;

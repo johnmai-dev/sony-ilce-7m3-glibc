@@ -101,15 +101,14 @@ timer_create (clockid_t clock_id, struct sigevent *evp, timer_t *timerid)
 	    return -1;
 	  }
 
-	struct timer *newp;
-	newp = (struct timer *) malloc (sizeof (struct timer));
+	struct thread_timer *newp = malloc (sizeof (*newp));
 	if (newp == NULL)
 	  return -1;
 
 	/* Copy the thread parameters the user provided.  */
 	newp->sival = evp->sigev_value;
 	newp->thrfunc = evp->sigev_notify_function;
-	newp->sigev_notify = SIGEV_THREAD;
+	newp->base.sigev_notify = SIGEV_THREAD;
 
 	/* We cannot simply copy the thread attributes since the
 	   implementation might keep internal information for
@@ -146,7 +145,7 @@ timer_create (clockid_t clock_id, struct sigevent *evp, timer_t *timerid)
 	INTERNAL_SYSCALL_DECL (err);
 	int res;
 	res = INTERNAL_SYSCALL (timer_create, err, 3,
-				syscall_clockid, &sev, &newp->ktimerid);
+				syscall_clockid, &sev, &newp->base.ktimerid);
 	if (! INTERNAL_SYSCALL_ERROR_P (res, err))
 	  {
 	    /* Add to the queue of active timers with thread
@@ -156,7 +155,7 @@ timer_create (clockid_t clock_id, struct sigevent *evp, timer_t *timerid)
 	    __active_timer_sigev_thread = newp;
 	    pthread_mutex_unlock (&__active_timer_sigev_thread_lock);
 
-	    *timerid = (timer_t) newp;
+	    *timerid = (timer_t) &newp->base;
 	    return 0;
 	  }
 

@@ -41,17 +41,19 @@ timer_delete (timer_t timerid)
     {
       if (kt->sigev_notify == SIGEV_THREAD)
 	{
+	  struct thread_timer *thread = (struct thread_timer *) kt;
+
 	  /* Remove the timer from the list.  */
 	  pthread_mutex_lock (&__active_timer_sigev_thread_lock);
-	  if (__active_timer_sigev_thread == kt)
-	    __active_timer_sigev_thread = kt->next;
+	  if (__active_timer_sigev_thread == thread)
+	    __active_timer_sigev_thread = thread->next;
 	  else
 	    {
-	      struct timer *prevp = __active_timer_sigev_thread;
+	      struct thread_timer *prevp = __active_timer_sigev_thread;
 	      while (prevp->next != NULL)
-		if (prevp->next == kt)
+		if (prevp->next == thread)
 		  {
-		    prevp->next = kt->next;
+		    prevp->next = thread->next;
 		    break;
 		  }
 		else

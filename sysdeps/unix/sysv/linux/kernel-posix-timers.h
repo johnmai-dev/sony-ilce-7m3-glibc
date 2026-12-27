@@ -35,7 +35,7 @@ extern pthread_once_t __helper_once attribute_hidden;
 extern pid_t __helper_tid attribute_hidden;
 
 /* List of active SIGEV_THREAD timers.  */
-extern struct timer *__active_timer_sigev_thread attribute_hidden;
+extern struct thread_timer *__active_timer_sigev_thread attribute_hidden;
 /* Lock for the __active_timer_sigev_thread.  */
 extern pthread_mutex_t __active_timer_sigev_thread_lock attribute_hidden;
 
@@ -44,7 +44,7 @@ extern pthread_mutex_t __active_timer_sigev_thread_lock attribute_hidden;
 typedef int kernel_timer_t;
 
 
-/* Internal representation of timer.  */
+/* This is the complete object for timers without thread delivery.  */
 struct timer
 {
   /* Notification mechanism.  */
@@ -52,6 +52,13 @@ struct timer
 
   /* Timer ID returned by the kernel.  */
   kernel_timer_t ktimerid;
+};
+
+/* Only SIGEV_THREAD needs callback state.  Keep the common timer first
+   so the public handle can be used by all timer operations.  */
+struct thread_timer
+{
+  struct timer base;
 
   /* Parameters for the thread to be started for SIGEV_THREAD.  */
   void (*thrfunc) (sigval_t);
@@ -59,5 +66,5 @@ struct timer
   pthread_attr_t attr;
 
   /* Next element in list of active SIGEV_THREAD timers.  */
-  struct timer *next;
+  struct thread_timer *next;
 };
