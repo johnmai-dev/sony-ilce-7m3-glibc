@@ -84,7 +84,7 @@ findidx (const int32_t *table,
 	    if (cp[cnt] != usrc[cnt])
 	      break;
 
-	  if (cnt < nhere - 1)
+	  if (nhere > len || cnt < nhere - 1)
 	    {
 	      cp += 2 * nhere;
 	      continue;

@@ -1256,8 +1256,7 @@ __strftime_internal (CHAR_T *s, size_t maxsize, const CHAR_T *format,
 	    }
 	  if (modifier == L_('O'))
 	    goto bad_format;
-	  else
-	    DO_NUMBER (1, tp->tm_year + TM_YEAR_BASE);
+	  DO_NUMBER (1, tp->tm_year + TM_YEAR_BASE);
 
 	case L_('y'):
 	  if (modifier == L_('E'))

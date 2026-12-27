@@ -1112,8 +1112,9 @@ cannot handle old request version %d; current version is %d"),
 	  char buf[4096];
 # endif
 
-	  snprintf (buf, sizeof (buf), "/proc/%ld/exe", (long int) pid);
-	  ssize_t n = readlink (buf, buf, sizeof (buf) - 1);
+	  char path[sizeof ("/proc//exe") + 3 * sizeof (long int) + 1];
+	  snprintf (path, sizeof (path), "/proc/%ld/exe", (long int) pid);
+	  ssize_t n = readlink (path, buf, sizeof (buf) - 1);
 
 	  if (n <= 0)
 	    dbg_log (_("\

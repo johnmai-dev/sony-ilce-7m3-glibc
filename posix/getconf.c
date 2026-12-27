@@ -538,6 +538,9 @@ environment SPEC.\n\n"));
 
       switch (specs[i].num)
 	{
+	  /* All the optional cases can be absent on this target.  */
+	  default:
+	    break;
 #ifndef _XBS5_ILP32_OFF32
 	  case _SC_XBS5_ILP32_OFF32:
 #endif
@@ -588,8 +591,6 @@ environment SPEC.\n\n"));
 	      execv (getconf_name, (char * const *) args);
 	      error (4, errno, _("Couldn't execute %s"), getconf_name);
 	    }
-	  default:
-	    break;
 	}
     }
 

@@ -930,8 +930,8 @@ init_word_char (re_dfa_t *dfa)
              warnings in the case when this is dead code, i.e. 32-bit.  */
           const uint64_t wc0 = UINT64_C (0x03ff000000000000);
           const uint64_t wc1 = UINT64_C (0x07fffffe87fffffe);
-	  dfa->word_char[0] = wc0;
-	  dfa->word_char[1] = wc1;
+	  dfa->word_char[0] = (bitset_word_t) wc0;
+	  dfa->word_char[1] = (bitset_word_t) wc1;
 	  i = 2;
 	}
       else if (sizeof (dfa->word_char[0]) == 4)
@@ -2775,11 +2775,11 @@ parse_bracket_exp (re_string_t *regexp, re_dfa_t *dfa, re_token_t *token,
 {
 #ifdef _LIBC
   const unsigned char *collseqmb;
-  const char *collseqwc;
+  const char *collseqwc = NULL;
   uint32_t nrules;
-  int32_t table_size;
-  const int32_t *symb_table;
-  const unsigned char *extra;
+  int32_t table_size = 0;
+  const int32_t *symb_table = NULL;
+  const unsigned char *extra = NULL;
 
   /* Local function for parse_bracket_exp used in _LIBC environment.
      Seek the collating symbol entry corresponding to NAME.

@@ -1047,11 +1047,11 @@ p_secstodate (u_long secs) {
 #else
 	time = gmtime(&clock);
 #endif
-	time->tm_year += 1900;
-	time->tm_mon += 1;
-	sprintf(output, "%04d%02d%02d%02d%02d%02d",
-		time->tm_year, time->tm_mon, time->tm_mday,
-		time->tm_hour, time->tm_min, time->tm_sec);
+	if (time == NULL
+	    || strftime (output, sizeof (output), "%Y%m%d%H%M%S", time) == 0) {
+		strcpy (output, "<overflow>");
+		__set_errno (EOVERFLOW);
+	}
 	return (output);
 }
 libresolv_hidden_def (__p_secstodate)

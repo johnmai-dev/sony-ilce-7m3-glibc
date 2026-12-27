@@ -463,7 +463,8 @@ __getcwd (char *buf, size_t size)
 #ifndef NO_ALLOCATION
 	  if (size == 0)
 	    {
-	      size_t oldsize = allocated;
+	      size_t offset = pathp - path;
+	      size_t used = allocated - offset;
 
 	      allocated = 2 * MAX (allocated, namlen);
 	      char *tmp = realloc (path, allocated);
@@ -472,9 +473,7 @@ __getcwd (char *buf, size_t size)
 
 	      /* Move current contents up to the end of the buffer.
 		 This is guaranteed to be non-overlapping.  */
-	      pathp = memcpy (tmp + allocated - (path + oldsize - pathp),
-			      tmp + (pathp - path),
-			      path + oldsize - pathp);
+	      pathp = memcpy (tmp + allocated - used, tmp + offset, used);
 	      path = tmp;
 	    }
 	  else

@@ -592,7 +592,9 @@ __libc_res_nquerydomain(res_state statp,
 			RES_SET_H_ERRNO(statp, NO_RECOVERY);
 			return (-1);
 		}
-		sprintf(nbuf, "%s.%s", name, domain);
+		memcpy (nbuf, name, n);
+		nbuf[n] = '.';
+		memcpy (nbuf + n + 1, domain, d + 1);
 	}
 	return (__libc_res_nquery(statp, longname, class, type, answer,
 				  anslen, answerp, answerp2, nanswerp2,

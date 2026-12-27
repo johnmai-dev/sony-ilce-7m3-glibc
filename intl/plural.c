@@ -1503,7 +1503,7 @@ yyreduce:
 /* Line 1792 of yacc.c  */
 #line 153 "plural.y"
     {
-	    if ((yyvsp[(1) - (1)].exp) == NULL)
+	    if ((yyvsp[(1) - (1)].exp) == NULL || yynerrs != 0)
 	      YYABORT;
 	    arg->res = (yyvsp[(1) - (1)].exp);
 	  }

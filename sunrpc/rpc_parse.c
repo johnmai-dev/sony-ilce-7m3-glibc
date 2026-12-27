@@ -521,7 +521,6 @@ static void
 get_prog_declaration (declaration * dec, defkind dkind, int num /* arg number */ )
 {
   token tok;
-  char name[10];		/* argument name */
 
   if (dkind == DEF_PROGRAM)
     {
@@ -537,12 +536,14 @@ get_prog_declaration (declaration * dec, defkind dkind, int num /* arg number */
     }
   get_type (&dec->prefix, &dec->type, dkind);
   dec->rel = REL_ALIAS;
+  char *name;
   if (peekscan (TOK_IDENT, &tok))	/* optional name of argument */
-    strcpy (name, tok.str);
-  else
-    sprintf (name, "%s%d", ARGNAME, num);	/* default name of argument */
-
-  dec->name = (char *) strdup (name);
+    name = strdup (tok.str);
+  else if (asprintf (&name, "%s%d", ARGNAME, num) < 0)
+    name = NULL;
+  if (name == NULL)
+    error ("out of memory");
+  dec->name = name;
 
   if (streq (dec->type, "void"))
     {

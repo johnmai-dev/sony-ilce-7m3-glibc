@@ -367,11 +367,9 @@ do_ypcall_tr (const char *domain, u_long prog, xdrproc_t xargs,
 {
   int status = do_ypcall (domain, prog, xargs, req, xres, resp);
   if (status == YPERR_SUCCESS)
-    /* We cast to ypresp_val although the pointer could also be of
-       type ypresp_key_val or ypresp_master or ypresp_order or
-       ypresp_maplist.  But the stat element is in a common prefix so
-       this does not matter.  */
-    status = ypprot_err (((struct ypresp_val *) resp)->stat);
+    /* All response structures passed here have ypstat as their first
+       member, but otherwise differ in size and layout.  */
+    status = ypprot_err (*(ypstat *) resp);
   return status;
 }
 
